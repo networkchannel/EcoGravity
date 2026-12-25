@@ -15,6 +15,10 @@ irm https://raw.githubusercontent.com/networkchannel/EcoGravity/main/install.ps1
 ```
 Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` si absents, vérifie la signature **SHA-256** de `AutoCompact.exe` et ouvre le configurateur.
 
+## Nouveautés v2.5.2 — UI Cosmic 1.0.0 épurée
+
+- Refonte visuelle de la carte **Cosmic 1.0.0**, de la barre latérale (`index.html`), du sélecteur toolbar (`cosmic.html`) et du logo astral (`assets/cosmic-logo.svg`) : palette alignée sur EcoGravity, switches réparés, zéro texte de remplissage, options repliées sous `⚙`.
+
 ## Nouveautés v2.5.1 — Sélecteurs UI Cosmic 1.0.0
 
 - **Bouton `Cosmic 1.0.0` dans la barre d’outils Antigravity** : vue dédiée `/cosmic` (`sidecars/panel/cosmic.html`) avec icône astrale et 6 gros boutons cliquables (`Auto`, `Low`, `Medium`, `High`, `XHigh`, `Ultra`).

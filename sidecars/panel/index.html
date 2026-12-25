@@ -139,8 +139,8 @@ button, input { font: inherit; color: inherit; }
 }
 
 .rail-foot {
-  margin-top: auto;
-  padding: 14px 10px 4px;
+  margin-top: 0;
+  padding: 12px 10px 4px;
   border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -1032,6 +1032,8 @@ button, input { font: inherit; color: inherit; }
     padding: 5px 10px;
   }
   .rail-foot { display: none; }
+  .rail-cosmic-wrap { margin: 0; }
+  .rail-cosmic-btn { width: auto; padding: 5px 9px; }
   .page { padding: 18px 14px 32px; }
   .kv-grid { grid-template-columns: 1fr; gap: 3px; }
   .kv-v { margin-bottom: 6px; }
@@ -1228,51 +1230,45 @@ button, input { font: inherit; color: inherit; }
   .addon-search { max-width: none; width: 100%; }
 }
 
-/* Cosmic 1.0.0 — Carte héro astrale */
+/* Cosmic 1.0.0 — Carte compacte */
 .cosmic-card {
   margin-bottom: 16px;
-  padding: 16px 18px;
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(103, 232, 249, 0.28);
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.22);
   background:
-    radial-gradient(120% 130% at 96% 0%, rgba(16, 185, 129, 0.13) 0%, rgba(9, 13, 31, 0) 52%),
-    radial-gradient(110% 120% at 0% 0%, rgba(79, 70, 229, 0.22) 0%, rgba(28, 28, 26, 0.96) 58%),
+    radial-gradient(85% 120% at 0% 0%, rgba(129, 112, 232, 0.13) 0%, transparent 62%),
     var(--surface);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 .cosmic-card.is-off {
   border-color: var(--border);
   background: var(--surface);
-  opacity: 0.88;
 }
 .cosmic-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 12px;
 }
 .cosmic-logo {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.28));
-}
-.cosmic-title-wrap {
-  min-width: 0;
-  flex: 1;
+  width: 28px;
+  height: 28px;
+  flex: none;
 }
 .cosmic-title-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
+  min-width: 0;
   flex-wrap: wrap;
 }
 .cosmic-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: #f0f9ff;
+  font-family: var(--display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--fg);
   letter-spacing: -0.01em;
 }
 .cosmic-badge {
@@ -1280,96 +1276,87 @@ button, input { font: inherit; color: inherit; }
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(103, 232, 249, 0.14);
-  border: 1px solid rgba(103, 232, 249, 0.35);
-  color: #a5f3fc;
+  background: rgba(139, 122, 240, 0.2);
+  border: 1px solid rgba(196, 181, 253, 0.42);
+  color: #ede9fe;
+  white-space: nowrap;
 }
 .cosmic-card.is-off .cosmic-badge {
   background: var(--surface-2);
   border-color: var(--border);
   color: var(--fg-2);
 }
-.cosmic-sub {
-  display: block;
-  font-size: 11.5px;
+.cosmic-opts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--fg-2);
-  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+.cosmic-opts-btn:hover,
+.cosmic-opts-btn[aria-expanded="true"] {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--fg);
 }
 .cosmic-pills {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
 }
 .cosmic-pill {
   appearance: none;
-  border: 1px solid var(--border);
-  background: rgba(22, 22, 20, 0.65);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--fg-2);
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 7px 6px;
-  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 4px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
   text-align: center;
   white-space: nowrap;
 }
 .cosmic-pill:hover {
-  border-color: rgba(103, 232, 249, 0.5);
-  color: #ecfeff;
+  color: var(--fg);
+  background: rgba(255, 255, 255, 0.04);
 }
 .cosmic-pill.is-active {
-  background: linear-gradient(135deg, rgba(79, 70, 229, 0.55), rgba(6, 182, 212, 0.38));
-  border-color: rgba(103, 232, 249, 0.72);
-  color: #ffffff;
-  box-shadow: 0 0 12px rgba(6, 182, 212, 0.22);
+  background: rgba(139, 122, 240, 0.26);
+  border-color: rgba(196, 181, 253, 0.42);
+  color: #f5f3ff;
+  font-weight: 600;
 }
-.cosmic-detail {
-  padding: 9px 11px;
-  border-radius: 8px;
-  background: rgba(9, 13, 31, 0.45);
-  border: 1px solid rgba(129, 140, 248, 0.18);
-  font-size: 11.5px;
-  color: var(--fg-2);
-  line-height: 1.45;
-  margin-bottom: 10px;
-}
-.cosmic-detail strong { color: #e0f2fe; }
-.cosmic-route-line {
+.cosmic-opts {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--fg-3);
+  flex-direction: column;
+  gap: 2px;
 }
-.cosmic-foot {
+.cosmic-opt-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.cosmic-toggles {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.cosmic-chk {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
+  gap: 12px;
+  padding: 6px 2px;
+  font-size: 12.5px;
   color: var(--fg-2);
-  cursor: pointer;
-}
-.cosmic-chk input { accent-color: #22d3ee; }
-.cosmic-hint {
-  font-size: 11px;
-  color: var(--fg-3);
 }
 @media (max-width: 640px) {
   .cosmic-pills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1386,48 +1373,38 @@ button, input { font: inherit; color: inherit; }
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 9px;
+  padding: 7px 9px;
   border-radius: 9px;
-  border: 1px solid rgba(103, 232, 249, 0.28);
-  background: linear-gradient(135deg, rgba(79, 70, 229, 0.22), rgba(6, 182, 212, 0.12));
-  color: #f0f9ff;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 .rail-cosmic-btn:hover {
-  border-color: rgba(103, 232, 249, 0.58);
-  background: linear-gradient(135deg, rgba(79, 70, 229, 0.34), rgba(6, 182, 212, 0.2));
+  border-color: rgba(167, 139, 250, 0.38);
+  background: var(--surface-2);
 }
 .rail-cosmic-btn.is-off {
-  border-color: var(--border);
-  background: var(--surface);
   color: var(--fg-2);
 }
 .rail-cosmic-copy { min-width: 0; flex: 1; line-height: 1.2; }
-.rail-cosmic-name { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rail-cosmic-sub { display: block; font-size: 10.5px; color: #a5f3fc; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-cosmic-name { display: block; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-cosmic-sub { display: block; font-size: 10.5px; color: #c4b5fd; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-cosmic-btn.is-off .rail-cosmic-sub { color: var(--fg-3); }
-.rail-cosmic-chev { font-size: 11px; color: var(--fg-2); flex: none; }
+.rail-cosmic-chev { font-size: 11px; color: var(--fg-3); flex: none; }
 .rail-cosmic-pop {
   position: fixed;
   left: 12px;
   bottom: 92px;
-  width: 244px;
-  padding: 6px;
-  border-radius: 11px;
-  border: 1px solid rgba(103, 232, 249, 0.35);
-  background: #141623;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  width: 224px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: #1f1f1d;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   z-index: 1200;
-}
-.rcp-head {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #a5f3fc;
-  padding: 5px 8px 6px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-  margin-bottom: 4px;
 }
 .rcp-item {
   width: 100%;
@@ -1435,33 +1412,35 @@ button, input { font: inherit; color: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 8px;
+  padding: 7px 9px;
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #e2e8f0;
+  color: var(--fg-2);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.rcp-item:hover { background: var(--surface-2); color: var(--fg); }
+.rcp-item.is-active { background: rgba(139, 122, 240, 0.24); color: #f5f3ff; }
+.rcp-item-main { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.rcp-item-sub { font-size: 11px; color: var(--fg-3); }
+.rcp-item.is-active .rcp-item-sub { color: #ddd6fe; }
+.rcp-chk { color: #c4b5fd; font-weight: 700; opacity: 0; flex: none; }
+.rcp-item.is-active .rcp-chk { opacity: 1; }
+.rcp-sep { height: 1px; background: var(--border); margin: 4px 0; }
+.rcp-toggle {
+  width: 100%;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg-2);
   font-size: 12px;
   text-align: left;
   cursor: pointer;
 }
-.rcp-item:hover { background: rgba(103, 232, 249, 0.12); color: #ffffff; }
-.rcp-item.is-active { background: rgba(79, 70, 229, 0.35); color: #ffffff; }
-.rcp-item-sub { display: block; font-size: 10px; color: #94a3b8; }
-.rcp-chk { color: #67e8f9; font-weight: 700; opacity: 0; }
-.rcp-item.is-active .rcp-chk { opacity: 1; }
-.rcp-sep { height: 1px; background: rgba(148, 163, 184, 0.14); margin: 4px 0; }
-.rcp-toggle {
-  width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: #94a3b8;
-  font-size: 11.5px;
-  text-align: left;
-  cursor: pointer;
-}
-.rcp-toggle:hover { background: rgba(255, 255, 255, 0.06); color: #f8fafc; }
+.rcp-toggle:hover { background: var(--surface-2); color: var(--fg); }
 </style>
 </head>
 <body>
@@ -1505,15 +1484,17 @@ button, input { font: inherit; color: inherit; }
     </nav>
 
     <div class="rail-cosmic-wrap">
-      <button type="button" class="rail-cosmic-btn" id="rail-cosmic-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rail-cosmic-pop" title="Choisir le mode Cosmic 1.0.0">
-        <svg viewBox="0 0 128 128" width="22" height="22" fill="none" aria-hidden="true" style="flex:none">
+      <button type="button" class="rail-cosmic-btn" id="rail-cosmic-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rail-cosmic-pop" title="Cosmic 1.0.0">
+        <svg viewBox="0 0 128 128" width="20" height="20" fill="none" aria-hidden="true" style="flex:none">
           <defs>
-            <radialGradient id="rcn" cx="35%" cy="28%" r="72%"><stop offset="0%" stop-color="#4f46e5"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d1f"/></radialGradient>
+            <radialGradient id="rc-bg" cx="32%" cy="24%" r="78%"><stop offset="0%" stop-color="#2c275e"/><stop offset="52%" stop-color="#141326"/><stop offset="100%" stop-color="#0b0b14"/></radialGradient>
+            <linearGradient id="rc-ring" x1="18" y1="86" x2="110" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#818cf8" stop-opacity="0.28"/><stop offset="50%" stop-color="#e0e7ff" stop-opacity="0.92"/><stop offset="100%" stop-color="#a78bfa" stop-opacity="0.45"/></linearGradient>
+            <linearGradient id="rc-star" x1="46" y1="30" x2="82" y2="98" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="58%" stop-color="#e0e7ff"/><stop offset="100%" stop-color="#c4b5fd"/></linearGradient>
           </defs>
-          <circle cx="64" cy="64" r="50" fill="url(#rcn)" stroke="#67e8f9" stroke-opacity="0.55" stroke-width="3"/>
-          <ellipse cx="64" cy="64" rx="41" ry="15.5" transform="rotate(-24 64 64)" stroke="#67e8f9" stroke-width="3"/>
-          <circle cx="97" cy="48" r="5" fill="#34d399"/>
-          <path d="M64 31 L71 57 L97 64 L71 71 L64 97 L57 71 L31 64 L57 57 Z" fill="#e0f2fe"/>
+          <circle cx="64" cy="64" r="52" fill="url(#rc-bg)" stroke="#c4b5fd" stroke-opacity="0.35" stroke-width="2.2"/>
+          <ellipse cx="64" cy="64" rx="41" ry="14.5" transform="rotate(-24 64 64)" stroke="url(#rc-ring)" stroke-width="2.8"/>
+          <circle cx="99" cy="48.5" r="4.4" fill="#e0e7ff"/>
+          <path d="M64 28 Q67.5 58 100 64 Q67.5 70 64 100 Q60.5 70 28 64 Q60.5 58 64 28 Z" fill="url(#rc-star)"/>
         </svg>
         <span class="rail-cosmic-copy">
           <span class="rail-cosmic-name">Cosmic 1.0.0</span>
@@ -1522,15 +1503,14 @@ button, input { font: inherit; color: inherit; }
         <span class="rail-cosmic-chev">▾</span>
       </button>
       <div class="rail-cosmic-pop" id="rail-cosmic-pop" role="menu" hidden>
-        <div class="rcp-head">Cosmic 1.0.0 · Niveau de réflexion</div>
-        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="auto"><span>✦ Auto<span class="rcp-item-sub">Adaptatif (0 jeton)</span></span><span class="rcp-chk">✓</span></button>
-        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="low"><span>Low · Éclair<span class="rcp-item-sub">Hydrogen Low + flash_lite</span></span><span class="rcp-chk">✓</span></button>
-        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="medium"><span>Medium · Équilibré<span class="rcp-item-sub">Helium Med + flash</span></span><span class="rcp-chk">✓</span></button>
-        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="high"><span>High · Précision<span class="rcp-item-sub">Neon High + Helium</span></span><span class="rcp-chk">✓</span></button>
-        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="xhigh"><span>XHigh · Approfondi<span class="rcp-item-sub">Neon XHigh / Carbon</span></span><span class="rcp-chk">✓</span></button>
-        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="ultra"><span>Ultra · Cosmic Ultra<span class="rcp-item-sub">Orchestrator Carbon</span></span><span class="rcp-chk">✓</span></button>
+        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="auto"><span class="rcp-item-main">✦ Auto<span class="rcp-item-sub">Adaptatif</span></span><span class="rcp-chk">✓</span></button>
+        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="low"><span class="rcp-item-main">Low<span class="rcp-item-sub">Éclair</span></span><span class="rcp-chk">✓</span></button>
+        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="medium"><span class="rcp-item-main">Medium<span class="rcp-item-sub">Équilibré</span></span><span class="rcp-chk">✓</span></button>
+        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="high"><span class="rcp-item-main">High<span class="rcp-item-sub">Précision</span></span><span class="rcp-chk">✓</span></button>
+        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="xhigh"><span class="rcp-item-main">XHigh<span class="rcp-item-sub">Approfondi</span></span><span class="rcp-chk">✓</span></button>
+        <button type="button" class="rcp-item" role="menuitemradio" data-rcp-mode="ultra"><span class="rcp-item-main">Ultra<span class="rcp-item-sub">Maximal</span></span><span class="rcp-chk">✓</span></button>
         <div class="rcp-sep"></div>
-        <button type="button" class="rcp-toggle" id="rcp-toggle-btn">Mettre Cosmic en pause</button>
+        <button type="button" class="rcp-toggle" id="rcp-toggle-btn">Mettre en pause</button>
       </div>
     </div>
 
@@ -1594,32 +1574,27 @@ button, input { font: inherit; color: inherit; }
 
         <section class="cosmic-card" id="cosmic-card" aria-label="Cosmic 1.0.0">
           <div class="cosmic-head">
-            <svg class="cosmic-logo" viewBox="0 0 128 128" width="40" height="40" fill="none" aria-label="Icône Cosmic 1.0.0">
+            <svg class="cosmic-logo" viewBox="0 0 128 128" width="28" height="28" fill="none" aria-label="Cosmic 1.0.0">
               <defs>
-                <radialGradient id="cn-h" cx="35%" cy="28%" r="72%"><stop offset="0%" stop-color="#4f46e5"/><stop offset="48%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d1f"/></radialGradient>
-                <radialGradient id="ca-h" cx="72%" cy="76%" r="58%"><stop offset="0%" stop-color="#10b981" stop-opacity="0.55"/><stop offset="55%" stop-color="#06b6d4" stop-opacity="0.22"/><stop offset="100%" stop-color="#090d1f" stop-opacity="0"/></radialGradient>
-                <linearGradient id="cr-h" x1="16" y1="90" x2="112" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.2"/><stop offset="45%" stop-color="#67e8f9" stop-opacity="0.95"/><stop offset="100%" stop-color="#34d399" stop-opacity="0.35"/></linearGradient>
-                <linearGradient id="cs-h" x1="42" y1="30" x2="86" y2="96" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#6ee7b7"/></linearGradient>
+                <radialGradient id="cc-bg" cx="32%" cy="24%" r="78%"><stop offset="0%" stop-color="#2c275e"/><stop offset="52%" stop-color="#141326"/><stop offset="100%" stop-color="#0b0b14"/></radialGradient>
+                <linearGradient id="cc-ring" x1="18" y1="86" x2="110" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#818cf8" stop-opacity="0.28"/><stop offset="50%" stop-color="#e0e7ff" stop-opacity="0.92"/><stop offset="100%" stop-color="#a78bfa" stop-opacity="0.45"/></linearGradient>
+                <linearGradient id="cc-star" x1="46" y1="30" x2="82" y2="98" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="58%" stop-color="#e0e7ff"/><stop offset="100%" stop-color="#c4b5fd"/></linearGradient>
               </defs>
-              <circle cx="64" cy="64" r="50" fill="url(#cn-h)"/>
-              <circle cx="64" cy="64" r="50" fill="url(#ca-h)"/>
-              <circle cx="64" cy="64" r="50" stroke="#67e8f9" stroke-opacity="0.5" stroke-width="2"/>
-              <ellipse cx="64" cy="64" rx="41" ry="15.5" transform="rotate(-24 64 64)" stroke="url(#cr-h)" stroke-width="2.6"/>
-              <ellipse cx="64" cy="64" rx="35" ry="13" transform="rotate(34 64 64)" stroke="#a78bfa" stroke-opacity="0.7" stroke-width="1.8" stroke-dasharray="3 2.5"/>
-              <circle cx="97" cy="48" r="4.2" fill="#67e8f9"/>
-              <circle cx="38" cy="44" r="3.4" fill="#34d399"/>
-              <path d="M64 31 L71 57 L97 64 L71 71 L64 97 L57 71 L31 64 L57 57 Z" fill="url(#cs-h)"/>
+              <circle cx="64" cy="64" r="52" fill="url(#cc-bg)" stroke="#c4b5fd" stroke-opacity="0.35" stroke-width="2"/>
+              <ellipse cx="64" cy="64" rx="41" ry="14.5" transform="rotate(-24 64 64)" stroke="url(#cc-ring)" stroke-width="2.4"/>
+              <circle cx="99" cy="48.5" r="4.2" fill="#e0e7ff"/>
+              <circle cx="34" cy="41" r="1.8" fill="#c4b5fd" fill-opacity="0.85"/>
+              <circle cx="88" cy="91" r="1.6" fill="#e0e7ff" fill-opacity="0.72"/>
+              <path d="M64 28 Q67.5 58 100 64 Q67.5 70 64 100 Q60.5 70 28 64 Q60.5 58 64 28 Z" fill="url(#cc-star)"/>
             </svg>
-            <div class="cosmic-title-wrap">
-              <div class="cosmic-title-row">
-                <h2 class="cosmic-title">Cosmic 1.0.0</h2>
-                <span class="cosmic-badge" id="cosmic-badge">Auto</span>
-              </div>
-              <span class="cosmic-sub">Basé sur les modèles Gemini · optimisé par EcoGravity</span>
+            <div class="cosmic-title-row">
+              <h2 class="cosmic-title">Cosmic 1.0.0</h2>
+              <span class="cosmic-badge" id="cosmic-badge">Auto</span>
             </div>
-            <label class="switch" title="Activer Cosmic 1.0.0 à chaud">
+            <button type="button" class="cosmic-opts-btn" id="btn-cosmic-opts" aria-expanded="false" aria-controls="cosmic-opts" aria-label="Options Cosmic" title="Options">⚙</button>
+            <label class="switch" aria-label="Activer Cosmic 1.0.0">
               <input type="checkbox" id="sw-cosmic-enabled">
-              <span class="slider"></span>
+              <span class="switch-track"></span>
             </label>
           </div>
           <div class="cosmic-pills" id="cosmic-pills" role="group" aria-label="Mode de réflexion Cosmic">
@@ -1630,19 +1605,21 @@ button, input { font: inherit; color: inherit; }
             <button type="button" class="cosmic-pill" data-cosmic-mode="xhigh">XHigh</button>
             <button type="button" class="cosmic-pill" data-cosmic-mode="ultra">Ultra</button>
           </div>
-          <div class="cosmic-detail" id="cosmic-detail">
-            <div id="cosmic-plan-line">Mode <strong>Auto</strong> : adapte automatiquement la profondeur de réflexion selon chaque demande.</div>
-            <div class="cosmic-route-line">
-              <span id="cosmic-last-route">Dernier routage : en attente d’un message</span>
-              <span id="cosmic-turns">0 tour routé</span>
+          <div class="cosmic-opts" id="cosmic-opts" hidden>
+            <div class="cosmic-opt-row">
+              <span>Identité Cosmic</span>
+              <label class="switch" aria-label="Identité Cosmic">
+                <input type="checkbox" id="chk-cosmic-identity">
+                <span class="switch-track"></span>
+              </label>
             </div>
-          </div>
-          <div class="cosmic-foot">
-            <div class="cosmic-toggles">
-              <label class="cosmic-chk"><input type="checkbox" id="chk-cosmic-identity"> Identité Cosmic 1.0.0</label>
-              <label class="cosmic-chk"><input type="checkbox" id="chk-cosmic-badge"> Badge en chat</label>
+            <div class="cosmic-opt-row">
+              <span>Badge en chat</span>
+              <label class="switch" aria-label="Badge en chat">
+                <input type="checkbox" id="chk-cosmic-badge">
+                <span class="switch-track"></span>
+              </label>
             </div>
-            <span class="cosmic-hint">Laisse <strong>Orchestrator</strong> (ou l’agent <strong>Cosmic</strong>) actif dans Antigravity.</span>
           </div>
         </section>
 
@@ -3183,23 +3160,16 @@ async function loadAddons() {
   } catch { }
 }
 
-const COSMIC_META = {
-  auto: { label: 'Auto', planner: 'Automatique (Hydrogen → Carbon)', executor: 'flash_lite → Helium High', desc: 'Analyse chaque demande en < 2 ms (0 jeton) et choisit le bon niveau.' },
-  low: { label: 'Low', planner: 'Gemini Hydrogen (Low)', executor: 'flash_lite', desc: 'Réponse directe en 1 passe, sobriété maximale.' },
-  medium: { label: 'Medium', planner: 'Gemini Helium (Medium)', executor: 'flash', desc: 'Lectures ciblées, outils en parallèle et exécution rapide.' },
-  high: { label: 'High', planner: 'Gemini Neon (High)', executor: 'Gemini Helium (Medium)', desc: 'Planification ciblée, éclaireur scout dès > 3 fichiers.' },
-  xhigh: { label: 'XHigh', planner: 'Gemini Neon (XHigh) / Carbon (High)', executor: 'Gemini Helium (High)', desc: 'Architecture, sécurité, bugs coriaces avec double vérification.' },
-  ultra: { label: 'Ultra', planner: 'Orchestrator (Carbon) / Carbon (High)', executor: 'Gemini Helium (High)', desc: 'Parallélisation multi-angles et vérification croisée stricte.' }
-};
+const COSMIC_LABELS = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'XHigh', ultra: 'Ultra' };
 let cosmicBusy = false;
 
 function renderCosmic(x) {
   const card = el('cosmic-card');
   if (!card) return;
   const cfg = x?.cosmic || { enabled: false, mode: 'auto', customIdentity: true, showBadge: true };
-  const st = x?.cosmicState || { resolvedLevel: 'medium', reason: '', turnsRouted: 0 };
-  const mode = COSMIC_META[cfg.mode] ? cfg.mode : 'auto';
-  const resolved = COSMIC_META[st.resolvedLevel] ? st.resolvedLevel : 'medium';
+  const st = x?.cosmicState || { resolvedLevel: 'medium', turnsRouted: 0 };
+  const mode = COSMIC_LABELS[cfg.mode] ? cfg.mode : 'auto';
+  const resolved = COSMIC_LABELS[st.resolvedLevel] ? st.resolvedLevel : 'medium';
 
   card.classList.toggle('is-off', !cfg.enabled);
   const sw = el('sw-cosmic-enabled');
@@ -3212,43 +3182,13 @@ function renderCosmic(x) {
   const badge = el('cosmic-badge');
   if (badge) {
     if (!cfg.enabled) badge.textContent = 'En pause';
-    else if (mode === 'auto') badge.textContent = st.turnsRouted > 0 ? `Auto → ${COSMIC_META[resolved].label}` : 'Auto';
-    else badge.textContent = COSMIC_META[mode].label;
+    else if (mode === 'auto') badge.textContent = st.turnsRouted > 0 ? `Auto → ${COSMIC_LABELS[resolved]}` : 'Auto';
+    else badge.textContent = COSMIC_LABELS[mode];
   }
 
   document.querySelectorAll('#cosmic-pills .cosmic-pill').forEach(btn => {
-    btn.classList.toggle('is-active', btn.dataset.cosmicMode === mode);
+    btn.classList.toggle('is-active', cfg.enabled && btn.dataset.cosmicMode === mode);
   });
-
-  const info = COSMIC_META[mode];
-  const planLine = el('cosmic-plan-line');
-  if (planLine) {
-    planLine.innerHTML = '';
-    const b1 = document.createElement('strong');
-    b1.textContent = info.label;
-    const sep1 = document.createTextNode(' · Plan : ');
-    const b2 = document.createElement('strong');
-    b2.textContent = info.planner;
-    const sep2 = document.createTextNode(' · Exéc : ');
-    const b3 = document.createElement('strong');
-    b3.textContent = info.executor;
-    const sep3 = document.createTextNode(' — ' + info.desc);
-    planLine.append(b1, sep1, b2, sep2, b3, sep3);
-  }
-
-  const last = el('cosmic-last-route');
-  if (last) {
-    if (st.turnsRouted > 0) {
-      last.textContent = `Dernier routage : ${COSMIC_META[resolved].label}${st.reason ? ' (' + st.reason + ')' : ''}`;
-    } else {
-      last.textContent = 'Dernier routage : en attente d’un message';
-    }
-  }
-  const turns = el('cosmic-turns');
-  if (turns) {
-    const n = Number(st.turnsRouted) || 0;
-    turns.textContent = `${n} tour${n > 1 ? 's' : ''} routé${n > 1 ? 's' : ''}`;
-  }
 
   // Synchronisation du bouton sélecteur rapide dans la barre latérale
   const rBtn = el('rail-cosmic-btn');
@@ -3257,11 +3197,11 @@ function renderCosmic(x) {
   if (rBtn) rBtn.classList.toggle('is-off', !cfg.enabled);
   if (rSub) {
     if (!cfg.enabled) rSub.textContent = 'En pause';
-    else if (mode === 'auto') rSub.textContent = st.turnsRouted > 0 ? `Auto → ${COSMIC_META[resolved].label}` : 'Auto';
-    else rSub.textContent = COSMIC_META[mode].label;
+    else if (mode === 'auto') rSub.textContent = st.turnsRouted > 0 ? `Auto → ${COSMIC_LABELS[resolved]}` : 'Auto';
+    else rSub.textContent = COSMIC_LABELS[mode];
   }
   if (rToggle) {
-    rToggle.textContent = cfg.enabled ? 'Mettre Cosmic en pause' : 'Activer Cosmic 1.0.0';
+    rToggle.textContent = cfg.enabled ? 'Mettre en pause' : 'Activer';
     rToggle.dataset.nextEnabled = String(!cfg.enabled);
   }
   document.querySelectorAll('#rail-cosmic-pop .rcp-item').forEach(btn => {
@@ -3304,10 +3244,34 @@ async function saveCosmic(patch) {
     });
   });
 
+  const optBtn = el('btn-cosmic-opts');
+  const optPane = el('cosmic-opts');
+  if (optBtn && optPane) {
+    optBtn.addEventListener('click', () => {
+      const willOpen = optPane.hidden;
+      optPane.hidden = !willOpen;
+      optBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+  }
+
   // Popover sélecteur rapide dans la rail
   const rBtn = el('rail-cosmic-btn');
   const rPop = el('rail-cosmic-pop');
   if (rBtn && rPop) {
+    const positionPop = () => {
+      const rect = rBtn.getBoundingClientRect();
+      const popW = 224;
+      const gap = 8;
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - popW - 8));
+      rPop.style.left = `${Math.round(left)}px`;
+      if (window.innerWidth <= 720) {
+        rPop.style.bottom = 'auto';
+        rPop.style.top = `${Math.round(Math.min(rect.bottom + gap, window.innerHeight - 260))}px`;
+      } else {
+        rPop.style.top = 'auto';
+        rPop.style.bottom = `${Math.round(Math.max(8, window.innerHeight - rect.top + gap))}px`;
+      }
+    };
     const closePop = () => {
       rPop.hidden = true;
       rBtn.setAttribute('aria-expanded', 'false');
@@ -3315,9 +3279,11 @@ async function saveCosmic(patch) {
     rBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       const willOpen = rPop.hidden;
+      if (willOpen) positionPop();
       rPop.hidden = !willOpen;
       rBtn.setAttribute('aria-expanded', String(willOpen));
     });
+    window.addEventListener('resize', () => { if (!rPop.hidden) positionPop(); });
     rPop.querySelectorAll('.rcp-item').forEach(btn => {
       btn.addEventListener('click', () => {
         closePop();

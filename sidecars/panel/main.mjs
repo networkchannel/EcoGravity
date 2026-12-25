@@ -61,7 +61,7 @@ let lastAutoLaunchAt = 0;
 
 function getVersion() {
   const manifest = read(join(pluginDir, "plugin.json"), null);
-  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.5.1";
+  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.5.2";
 }
 
 function getHooksActive() {
