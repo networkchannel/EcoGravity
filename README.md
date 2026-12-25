@@ -15,6 +15,11 @@ irm https://raw.githubusercontent.com/networkchannel/EcoGravity/main/install.ps1
 ```
 Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` si absents, vérifie la signature **SHA-256** de `AutoCompact.exe` et ouvre le configurateur.
 
+## Nouveautés v2.7.0 — Mémoire simplifiée & Contexte Frais
+
+- **Mémoire simplifiée façon ChatGPT (`scripts/eco-user-memory.mjs`)** : liste unique **Mémoires enregistrées** (migration auto `goals`/`facts`), **Résumé grandissant** éditable et auto-alimenté en fin de tour (`Stop`) pour reprendre vite un projet depuis une autre discussion, et **Memory MCP** replié sous *Avancé*.
+- **Module facultatif Contexte Frais (`sidecars/panel/context-fresh.mjs`, `sidecars/panel/fresh.html`)** : bouton toolbar `/fresh` activable/désactivable avec jauge couleur automatique (4 paliers : vert `< 40 %`, jaune `40–59 %`, orange `60–79 %`, rouge `≥ 80 %`), aperçu du résumé sans secrets et création en 1 clic d’une nouvelle discussion pré-remplie.
+
 ## Nouveautés v2.6.0 — Mémoire Perso & Memory MCP
 
 - **Mémoire Perso** (`scripts/eco-user-memory.mjs`, onglet **`Mémoire`**) : retient ton prénom, ton ton naturel (`Naturel`, `Pote`, `Pro détendu` ou `Perso`, fini le ton trop corporate), tes objectifs et tes souvenirs clés, avec auto-apprentissage passif sécurisé (anti-secrets).

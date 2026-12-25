@@ -1,17 +1,27 @@
 #!/usr/bin/env node
 // EcoGravity — eco-user-memory.mjs
-// Hook SessionStart + PreInvocation : mémoire utilisateur locale (prénom, ton naturel, objectifs, faits clés)
+// Hook SessionStart + PreInvocation + Stop :
+// Mémoire utilisateur simplifiée façon ChatGPT (prénom, ton, souvenirs unifiés,
+// résumé grandissant multi-discussions auto-alimenté en fin de tour)
 // + auto-apprentissage passif sécurisé (anti-secrets) + rappel Memory MCP si configuré.
 
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from "node:fs";
+import {
+  readFileSync, writeFileSync, renameSync, mkdirSync, existsSync,
+  openSync, readSync, closeSync, statSync
+} from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const ID_RE = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-const MAX_GOALS = 8;
-const MAX_FACTS = 30;
+const MAX_MEMORIES = 30;
+const MAX_RECENT_THREADS = 10;
+const MAX_SUMMARY_CHARS = 1400;
+const MAX_PROMPT_CHARS = 1600;
+const STOP_TAIL_BYTES = 128 * 1024;
+
 const GUARD_DIR = join(homedir(), ".gemini", "autocompact");
+const BRAIN_DIR = join(homedir(), ".gemini", "antigravity", "brain");
 const DATA_DIR = join(process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local"), "AutoCompact-AG");
 const ADDONS_FILE = join(DATA_DIR, "addons.json");
 const USER_MEM_FILE = join(DATA_DIR, "user-memory.json");
@@ -28,8 +38,10 @@ export const DEFAULT_USER_MEMORY = {
   name: "",
   tone: "direct",
   customTone: "",
-  goals: [],
-  facts: [],
+  memories: [],
+  projectSummary: "",
+  summaryAuto: true,
+  recentThreads: [],
   autoLearn: true,
   updatedAt: 0
 };
@@ -54,42 +66,133 @@ export function hasSensitiveData(text) {
   return false;
 }
 
-export function normalizeUserMemory(raw) {
-  const d = raw && typeof raw === "object" ? raw : {};
-  const tone = Object.prototype.hasOwnProperty.call(TONE_PRESETS, d.tone) ? d.tone : "direct";
-  const cleanList = (arr, max) => {
-    if (!Array.isArray(arr)) return [];
-    const seen = new Set();
-    const out = [];
-    for (const item of arr) {
-      const s = String(item || "").replace(/\s+/g, " ").trim().slice(0, 180);
-      if (!s || hasSensitiveData(s)) continue;
-      const k = s.toLowerCase();
-      if (seen.has(k)) continue;
-      seen.add(k);
-      out.push(s);
-      if (out.length >= max) break;
-    }
-    return out;
-  };
-  return {
-    name: String(d.name || "").replace(/\s+/g, " ").trim().slice(0, 40),
-    tone,
-    customTone: String(d.customTone || "").replace(/\s+/g, " ").trim().slice(0, 240),
-    goals: cleanList(d.goals, MAX_GOALS),
-    facts: cleanList(d.facts, MAX_FACTS),
-    autoLearn: d.autoLearn !== false,
-    updatedAt: Number(d.updatedAt) || 0
-  };
-}
-
-function cleanClause(str, maxLen = 140) {
+function cleanLine(str, maxLen = 180) {
   return String(str || "")
     .replace(/[\r\n]+/g, " ")
     .replace(/\s+/g, " ")
     .replace(/^[\s:.,;–—-]+|[\s.,;–—-]+$/g, "")
     .trim()
     .slice(0, maxLen);
+}
+
+function cleanMemoryList(arr, max = MAX_MEMORIES) {
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of arr) {
+    const s = String(item || "").replace(/\s+/g, " ").trim().slice(0, 180);
+    if (!s || hasSensitiveData(s)) continue;
+    const k = s.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(s);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+function cleanRecentThreads(arr) {
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of arr) {
+    if (!item || typeof item !== "object") continue;
+    const id = String(item.id || "").trim();
+    const project = cleanLine(item.project || "Général", 40) || "Général";
+    const title = cleanLine(item.title || "", 80);
+    const summary = cleanLine(item.summary || "", 260);
+    const at = Number(item.at) || 0;
+    if (!summary || hasSensitiveData(summary)) continue;
+    const key = id && ID_RE.test(id) ? id.toLowerCase() : `${project.toLowerCase()}|${summary.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: id && ID_RE.test(id) ? id : "", project, title, summary, at });
+    if (out.length >= MAX_RECENT_THREADS) break;
+  }
+  return out;
+}
+
+export function synthesizeGrowingSummary(recentThreads) {
+  const list = cleanRecentThreads(recentThreads).slice(0, 4);
+  if (!list.length) return "";
+  const lines = list.map(t => {
+    const head = t.project && t.project !== "Général" ? `[${t.project}] ` : "";
+    const ttl = t.title ? `${t.title} — ` : "";
+    return `• ${head}${ttl}${t.summary}`;
+  });
+  return lines.join("\n").slice(0, MAX_SUMMARY_CHARS);
+}
+
+export function normalizeUserMemory(raw) {
+  const d = raw && typeof raw === "object" ? raw : {};
+  const tone = Object.prototype.hasOwnProperty.call(TONE_PRESETS, d.tone) ? d.tone : "direct";
+
+  let rawMemories = Array.isArray(d.memories) ? d.memories : null;
+  if (rawMemories === null && (Array.isArray(d.goals) || Array.isArray(d.facts))) {
+    const migratedGoals = (Array.isArray(d.goals) ? d.goals : [])
+      .map(g => {
+        const s = String(g || "").replace(/\s+/g, " ").trim();
+        if (!s) return "";
+        return /^objectif\b/i.test(s) ? s : `Objectif : ${s}`;
+      })
+      .filter(Boolean);
+    const migratedFacts = Array.isArray(d.facts) ? d.facts : [];
+    rawMemories = [...migratedGoals, ...migratedFacts];
+  }
+
+  const recentThreads = cleanRecentThreads(d.recentThreads);
+  const summaryAuto = d.summaryAuto !== false;
+  let projectSummary = String(d.projectSummary || "").replace(/\r\n/g, "\n").trim().slice(0, MAX_SUMMARY_CHARS);
+  if (projectSummary && hasSensitiveData(projectSummary)) projectSummary = "";
+  if (!projectSummary && summaryAuto && recentThreads.length) {
+    projectSummary = synthesizeGrowingSummary(recentThreads);
+  }
+
+  return {
+    name: String(d.name || "").replace(/\s+/g, " ").trim().slice(0, 40),
+    tone,
+    customTone: String(d.customTone || "").replace(/\s+/g, " ").trim().slice(0, 240),
+    memories: cleanMemoryList(rawMemories || [], MAX_MEMORIES),
+    projectSummary,
+    summaryAuto,
+    recentThreads,
+    autoLearn: d.autoLearn !== false,
+    updatedAt: Number(d.updatedAt) || 0
+  };
+}
+
+export function upsertThreadSummary(currentMem, entry) {
+  const base = normalizeUserMemory(currentMem);
+  if (!entry || typeof entry !== "object") return { changed: false, next: base };
+  const id = typeof entry.id === "string" && ID_RE.test(entry.id) ? entry.id : "";
+  const project = cleanLine(entry.project || "Général", 40) || "Général";
+  const title = cleanLine(entry.title || "", 80);
+  const summary = cleanLine(entry.summary || "", 260);
+  if (!summary || hasSensitiveData(summary)) return { changed: false, next: base };
+
+  const at = Number(entry.at) || Date.now();
+  const prevIdx = id ? base.recentThreads.findIndex(t => t.id.toLowerCase() === id.toLowerCase()) : -1;
+  const prev = prevIdx >= 0 ? base.recentThreads[prevIdx] : null;
+  if (prev && prev.summary === summary && prev.title === title && prev.project === project) {
+    return { changed: false, next: base };
+  }
+
+  const nextEntry = { id, project, title, summary, at };
+  const rest = base.recentThreads.filter((_, i) => i !== prevIdx);
+  const recentThreads = [nextEntry, ...rest].slice(0, MAX_RECENT_THREADS);
+  const projectSummary = base.summaryAuto !== false
+    ? synthesizeGrowingSummary(recentThreads)
+    : base.projectSummary;
+
+  return {
+    changed: true,
+    next: {
+      ...base,
+      recentThreads,
+      projectSummary,
+      updatedAt: at
+    }
+  };
 }
 
 export function extractAutoMemory(rawInput, currentMem) {
@@ -99,7 +202,6 @@ export function extractAutoMemory(rawInput, currentMem) {
     return { changed: false, next: base, learned: [] };
   }
 
-  // Retirer les blocs de code pour éviter les faux positifs
   const stripped = text.replace(/```[\s\S]*?```/g, " ").trim();
   if (!stripped) return { changed: false, next: base, learned: [] };
 
@@ -107,8 +209,7 @@ export function extractAutoMemory(rawInput, currentMem) {
   const learned = [];
   const next = {
     ...base,
-    goals: [...base.goals],
-    facts: [...base.facts]
+    memories: [...base.memories]
   };
 
   // 1. Prénom / pseudo
@@ -123,29 +224,30 @@ export function extractAutoMemory(rawInput, currentMem) {
     }
   }
 
-  // 2. Objectifs explicites
-  const goalRe = /\bmon\s+objectif(?:\s+(?:principal|actuel|du\s+moment|en\s+cours))?\s*(?:est(?:\s+de)?|c'est(?:\s+de)?|:)\s*([^\n.!?]{6,140})/gi;
+  // 2. Objectifs explicites → ajoutés dans memories
+  const goalRe = /\bmon\s+objectif(?:\s+(?:principal|actuel|du\s+moment|en\s+cours))?\s*(?:est(?:\s+de)?|c'est(?:\s+de)?|:)\s*((?:[^.!?\n]|\.(?=\d)){6,140})/gi;
   let gm;
   while ((gm = goalRe.exec(stripped)) !== null) {
-    const g = cleanClause(gm[1], 140);
-    if (!g || hasSensitiveData(g)) continue;
-    if (!next.goals.some(x => x.toLowerCase() === g.toLowerCase())) {
-      next.goals = [g, ...next.goals].slice(0, MAX_GOALS);
+    const rawG = cleanLine(gm[1], 140);
+    if (!rawG || hasSensitiveData(rawG)) continue;
+    const item = /^objectif\b/i.test(rawG) ? rawG : `Objectif : ${rawG}`;
+    if (!next.memories.some(x => x.toLowerCase() === item.toLowerCase())) {
+      next.memories = [item, ...next.memories].slice(0, MAX_MEMORIES);
       changed = true;
-      learned.push(`objectif : ${g}`);
+      learned.push(item);
     }
   }
 
-  // 3. Faits explicites ("retiens que...", "souviens-toi que...", "oublie pas que...", "note que...")
-  const factRe = /\b(?:retiens|souviens[\s-]toi|n'oublie\s+pas|oublie\s+pas|note(?:\s+bien)?|garde\s+en\s+t[eê]te)\s+que\s+([^\n.!?]{6,150})/gi;
+  // 3. Souvenirs explicites ("retiens que...", "souviens-toi que...", "oublie pas que...", "note que...")
+  const factRe = /\b(?:retiens|souviens[\s-]toi|n'oublie\s+pas|oublie\s+pas|note(?:\s+bien)?|garde\s+en\s+t[eê]te)\s+que\s+((?:[^.!?\n]|\.(?=\d)){6,150})/gi;
   let fm;
   while ((fm = factRe.exec(stripped)) !== null) {
-    const f = cleanClause(fm[1], 150);
+    const f = cleanLine(fm[1], 150);
     if (!f || hasSensitiveData(f)) continue;
-    if (!next.facts.some(x => x.toLowerCase() === f.toLowerCase())) {
-      next.facts = [f, ...next.facts].slice(0, MAX_FACTS);
+    if (!next.memories.some(x => x.toLowerCase() === f.toLowerCase())) {
+      next.memories = [f, ...next.memories].slice(0, MAX_MEMORIES);
       changed = true;
-      learned.push(`souvenir : ${f}`);
+      learned.push(f);
     }
   }
 
@@ -161,23 +263,116 @@ export function formatUserMemoryPrompt(mem, hasMcpMemory = false) {
   const toneText = m.tone === "custom" ? (m.customTone || TONE_PRESETS.direct) : (TONE_PRESETS[m.tone] || TONE_PRESETS.direct);
   if (toneText) lines.push(`Ton : ${toneText}`);
 
-  if (m.goals.length > 0) {
-    lines.push(`Objectifs en cours : ${m.goals.slice(0, 5).map(g => `« ${g} »`).join(" · ")}.`);
+  const summary = m.projectSummary || synthesizeGrowingSummary(m.recentThreads.slice(0, 3));
+  if (summary) {
+    lines.push(`Reprise rapide / Résumé en cours :\n${summary.slice(0, 680)}`);
   }
-  if (m.facts.length > 0) {
-    const slice = m.facts.slice(0, 8);
-    lines.push(`Mémoire utilisateur :\n${slice.map(f => `- ${f}`).join("\n")}`);
+
+  if (m.memories.length > 0) {
+    const slice = m.memories.slice(0, 10);
+    lines.push(`Mémoires enregistrées :\n${slice.map(f => `- ${f}`).join("\n")}`);
   }
+
   if (hasMcpMemory) {
     lines.push("Outil mémoire long terme : le serveur MCP `memory` est actif — utilise-le pour enregistrer et retrouver les préférences, personnes, objectifs et décisions durables entre les sessions.");
   }
-  return lines.join("\n").slice(0, 1200);
+  return lines.join("\n").slice(0, MAX_PROMPT_CHARS);
 }
 
 function isMemoryMcpActive() {
   if (!existsSync(PLUGIN_MCP_FILE)) return false;
   const mcp = readJson(PLUGIN_MCP_FILE, null);
   return Boolean(mcp?.mcpServers?.memory);
+}
+
+function stripTags(text) {
+  let s = String(text || "");
+  const reqMatch = s.match(/<USER_REQUEST>([\s\S]*?)<\/USER_REQUEST>/i);
+  if (reqMatch) s = reqMatch[1];
+  s = s.replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/gi, " ");
+  s = s.replace(/<CONTEXT_SUMMARY>[\s\S]*?<\/CONTEXT_SUMMARY>/gi, " ");
+  s = s.replace(/<SYSTEM_MESSAGE>[\s\S]*?<\/SYSTEM_MESSAGE>/gi, " ");
+  s = s.replace(/```[\s\S]*?```/g, " ");
+  return cleanLine(s, 180);
+}
+
+function firstSentences(text, maxLen = 170) {
+  const s = String(text || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[#*_`>]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!s) return "";
+  const match = s.match(/^(.{20,170}?[.!?])(?:\s|$)/);
+  if (match) return cleanLine(match[1], maxLen);
+  return cleanLine(s, maxLen);
+}
+
+function readTranscriptTail(filePath, maxBytes = STOP_TAIL_BYTES) {
+  if (!existsSync(filePath)) return "";
+  let fd = -1;
+  try {
+    const st = statSync(filePath);
+    if (!st.size) return "";
+    const len = Math.min(st.size, maxBytes);
+    const start = Math.max(0, st.size - len);
+    const buf = Buffer.allocUnsafe(len);
+    fd = openSync(filePath, "r");
+    const read = readSync(fd, buf, 0, len, start);
+    let text = buf.subarray(0, read).toString("utf8");
+    if (start > 0) {
+      const nl = text.indexOf("\n");
+      if (nl >= 0) text = text.slice(nl + 1);
+    }
+    return text;
+  } catch {
+    return "";
+  } finally {
+    if (fd >= 0) { try { closeSync(fd); } catch { } }
+  }
+}
+
+function extractLastTurnSummary(conversationId) {
+  const p = join(BRAIN_DIR, conversationId, ".system_generated", "logs", "transcript.jsonl");
+  const tail = readTranscriptTail(p);
+  if (!tail) return null;
+
+  const lines = tail.split(/\r?\n/);
+  let lastUser = "";
+  let lastReply = "";
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const raw = lines[i].trim();
+    if (!raw) continue;
+    let obj;
+    try { obj = JSON.parse(raw); } catch { continue; }
+    if (!lastReply && obj?.type === "PLANNER_RESPONSE" && typeof obj.content === "string" && obj.content.trim()) {
+      lastReply = firstSentences(obj.content, 140);
+    }
+    if (!lastUser && obj?.type === "USER_INPUT" && typeof obj.content === "string") {
+      const cleaned = stripTags(obj.content);
+      if (cleaned && !/^\/compact\b/i.test(cleaned) && cleaned.length >= 18) {
+        lastUser = cleanLine(cleaned, 110);
+      }
+    }
+    if (lastUser && lastReply) break;
+  }
+
+  if (!lastUser) return null;
+  if (hasSensitiveData(lastUser) || (lastReply && hasSensitiveData(lastReply))) return null;
+  const summary = lastReply ? `${lastUser} → ${lastReply}` : lastUser;
+  return { title: lastUser.slice(0, 60), summary: cleanLine(summary, 240) };
+}
+
+function detectProjectName(e) {
+  const ws = (Array.isArray(e?.workspacePaths) && e.workspacePaths[0]) || "";
+  if (!ws || !existsSync(ws)) return "Général";
+  const norm = resolve(ws).toLowerCase();
+  const home = resolve(homedir()).toLowerCase();
+  if (norm === home || /^[a-z]:\\?$/i.test(norm) || norm.includes("\\.gemini\\antigravity\\brain\\")) {
+    return "Général";
+  }
+  return cleanLine(basename(ws), 40) || "Général";
 }
 
 function emptyOut() {
@@ -207,6 +402,27 @@ function main() {
       return;
     }
 
+    if (eventName === "Stop") {
+      if (mem.autoLearn === false) emptyOut();
+      if (!id) emptyOut();
+      if (e.rootConversationId && id !== e.rootConversationId) emptyOut();
+      if (["USER_CANCELED", "ERROR"].includes(String(e.terminationReason || ""))) emptyOut();
+      const turn = extractLastTurnSummary(id);
+      if (!turn) emptyOut();
+      const project = detectProjectName(e);
+      const res = upsertThreadSummary(mem, {
+        id,
+        project,
+        title: turn.title,
+        summary: turn.summary,
+        at: Date.now()
+      });
+      if (res.changed) {
+        try { writeAtomic(USER_MEM_FILE, res.next); } catch { }
+      }
+      emptyOut();
+    }
+
     if (eventName !== "PreInvocation") emptyOut();
     if (Number(e.invocationNum || 0) !== 0) emptyOut();
 
@@ -218,7 +434,7 @@ function main() {
       try { writeAtomic(USER_MEM_FILE, effectiveMem); } catch { }
     }
 
-    // Déduplication par conversationId (réinjecte tout de même si on vient d'apprendre un élément)
+    // Déduplication par conversationId (réinjecte si on vient d'apprendre un élément)
     const markerPath = id ? join(GUARD_DIR, `usermem-${id}.json`) : "";
     const marker = markerPath ? (readJson(markerPath, {}) || {}) : {};
     if (marker.injected && !learnedRes.changed) emptyOut();

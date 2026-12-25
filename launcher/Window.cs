@@ -411,6 +411,7 @@ sealed class PanelWindow : Form
     string? updateExeUrl, updateShaUrl, updatePageUrl;
     bool busy, checkingUpdate, exit, quiet;
     Meter? current;
+    ThreadInfo? currentThread;
 
     Label L(Control parent, string text, int x, int y, int width, int h, float size, Color color,
         bool bold = false, ContentAlignment align = ContentAlignment.MiddleLeft, bool display = false)
@@ -1207,6 +1208,7 @@ sealed class PanelWindow : Form
             if (addons.smartContext) activeNames.Add("Smart Context");
             if (addons.projectMemory) activeNames.Add("Memory");
             if (addons.readGuard) activeNames.Add("Read Guard");
+            if (addons.contextFresh) activeNames.Add("Contexte Frais");
             dashModulesSummary.Text = activeNames.Count > 0
                 ? string.Join("  ·  ", activeNames)
                 : "Aucun module actif — active-les dans Configuration.";
@@ -1235,6 +1237,7 @@ sealed class PanelWindow : Form
     {
         if (exit) return;
         current = m;
+        currentThread = t;
         threadTitle.Text = t?.Title ?? "En attente d’une conversation…";
         var valid = m?.Valid == true;
         var pct = valid ? Math.Min((double)m!.Percent, 100.0) : 0.0;
@@ -1310,6 +1313,10 @@ sealed class PanelWindow : Form
                     connected = watch.Client != null,
                     busy = watch.Active,
                     agPid = Installer.GetAntigravityPid(),
+                    threadId = currentThread?.Id ?? "",
+                    threadTitle = currentThread?.Title ?? "",
+                    threadProjectId = currentThread?.ProjectId ?? "",
+                    threadState = currentThread?.State ?? "",
                     last
                 });
             }

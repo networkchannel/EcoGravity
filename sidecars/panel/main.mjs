@@ -10,9 +10,13 @@ import {
   cleanCache, getMemoryStats, clearMemory, syncWorkflowRule,
   setCosmicConfig, getCosmicState,
   getUserMemory, setUserMemory, syncUserMemoryRule, getMemoryGraphStats, clearMemoryGraph,
+  syncSidecarViews, appendGrowingSummary, rebuildGrowingSummary,
   ensurePluginHooksActive, getReloadState, clearReloadNeeded, autoClearReloadIfAntigravityRestarted,
   setAutoReload, getRecentProjects, browseFolder, hasRunningJob
 } from "./addons.mjs";
+import {
+  listConversationsForFresh, buildConversationSummary, createFreshConversation, computeFreshRecommendation
+} from "./context-fresh.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pluginDir = resolve(here, "../..");
@@ -56,13 +60,13 @@ function fileStamp(files) {
 
 const bootId = `${Date.now()}-${process.pid}`;
 const codeFiles = [join(here, "main.mjs"), join(here, "addons.mjs")];
-const uiFiles = [join(here, "index.html"), join(here, "cosmic.html"), join(pluginDir, "plugin.json")];
+const uiFiles = [join(here, "index.html"), join(here, "cosmic.html"), join(here, "fresh.html"), join(pluginDir, "plugin.json")];
 const initialCodeStamp = fileStamp(codeFiles);
 let lastAutoLaunchAt = 0;
 
 function getVersion() {
   const manifest = read(join(pluginDir, "plugin.json"), null);
-  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.6.0";
+  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.7.0";
 }
 
 function getHooksActive() {
@@ -294,6 +298,13 @@ function info() {
     persistentMode: snap.persistentMode,
     cosmic: snap.cosmic,
     cosmicState: snap.cosmicState,
+    contextFresh: snap.contextFresh,
+    activeThread: {
+      id: typeof latest.threadId === "string" ? latest.threadId : "",
+      title: typeof latest.threadTitle === "string" ? latest.threadTitle : "",
+      projectId: typeof latest.threadProjectId === "string" ? latest.threadProjectId : ""
+    },
+    freshStatus: computeFreshRecommendation(latest.used || 0, latest.max || 0, 0),
     userMemory: getUserMemory(),
     memoryGraphStats: getMemoryGraphStats(),
     persistentStats: getPersistentStats(),
@@ -344,6 +355,7 @@ app.page("/assets/cosmic-logo.svg", () => {
 });
 for (const path of ["/", "/panel"]) app.page(path, () => readFileSync(join(here, "index.html"), "utf8"));
 app.page("/cosmic", () => readFileSync(join(here, "cosmic.html"), "utf8"));
+app.page("/fresh", () => readFileSync(join(here, "fresh.html"), "utf8"));
 app.api("/status", () => info());
 app.api("/apply", (x) => {
   if (!check(x)) throw new Error("Paramètres invalides");
@@ -390,6 +402,55 @@ app.api("/tools/user-memory", (x) => {
   return { snapshot: getAddonsSnapshot(check(cfg) ? cfg.enabled : true), status: info() };
 });
 app.api("/tools/clear-memory-graph", () => clearMemoryGraph());
+app.api("/tools/fresh/list", () => {
+  const latest = read(state, {});
+  const cfg = read(config, null);
+  const snap = getAddonsSnapshot(check(cfg) ? cfg.enabled : true);
+  return {
+    enabled: Boolean(snap.contextFresh?.enabled),
+    activeId: typeof latest.threadId === "string" ? latest.threadId : "",
+    conversations: listConversationsForFresh()
+  };
+});
+app.api("/tools/fresh/preview", (x) => {
+  const id = String(x?.conversationId || "").trim();
+  const latest = read(state, {});
+  const fallbackId = typeof latest.threadId === "string" ? latest.threadId : "";
+  return buildConversationSummary(id || fallbackId);
+});
+app.api("/tools/fresh/create", async (x) => {
+  return await createFreshConversation(
+    {
+      sourceId: x?.sourceId || "",
+      title: x?.title || "",
+      prompt: x?.prompt || "",
+      model: x?.model || "pro",
+      memoryNote: x?.memoryNote || "",
+      saveToMemory: x?.saveToMemory !== false
+    },
+    { appendMemory: (entry) => appendGrowingSummary(entry) }
+  );
+});
+app.api("/tools/memory/sync-from-thread", (x) => {
+  const latest = read(state, {});
+  const convId = String(x?.conversationId || latest.threadId || "").trim();
+  if (!convId) throw new Error("Aucune discussion active détectée.");
+  const summary = buildConversationSummary(convId);
+  const projectLabel = summary.projectId && summary.projectId !== "outside-of-project"
+    ? summary.projectId.split(/[\\/]/).filter(Boolean).pop() || "Général"
+    : "Général";
+  appendGrowingSummary({
+    id: summary.id,
+    project: projectLabel,
+    title: summary.title.replace(/^Suite\s*:\s*/i, "").trim(),
+    summary: summary.memoryNote
+  });
+  return { ok: true, status: info(), summary };
+});
+app.api("/tools/memory/rebuild-summary", () => {
+  const res = rebuildGrowingSummary();
+  return { ...res, status: info() };
+});
 app.api("/tools/watchdog-fix", (x) => {
   toggleWatchdogConflict(Boolean(x?.disable));
   const cfg = read(config, null);
@@ -422,6 +483,7 @@ app.api("/tools/browse-folder", () => browseFolder());
 app.api("/tools/recent-projects", () => ({ projects: getRecentProjects() }));
 
 ensurePluginHooksActive();
+syncSidecarViews();
 autoClearReloadIfAntigravityRestarted();
 syncWorkflowRule();
 syncUserMemoryRule();

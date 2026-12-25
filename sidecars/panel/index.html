@@ -1512,6 +1512,100 @@ button, input { font: inherit; color: inherit; }
   padding: 10px 14px;
   border-top: 1px solid var(--border);
 }
+.mem-summary {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12.5px;
+}
+.mem-summary:focus { outline: none; border-color: var(--border-strong); }
+.mem-sum-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.mem-threads {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+.mem-thread {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.mem-thread:first-child { border-top: 0; }
+.mem-proj {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--fg-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mem-thread-txt {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mem-details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.mem-details > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 11px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mem-details > summary::-webkit-details-marker { display: none; }
+.mem-details > .row { border-top: 1px solid var(--border); }
+.fresh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fresh-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
 .mem-add .text-input { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 640px) {
   .mem-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1714,6 +1808,10 @@ button, input { font: inherit; color: inherit; }
               <div class="meter-mark" id="ctx-mark" style="left:50%"></div>
             </div>
             <span class="metric-note" id="ctx-note">En attente d'une conversation active.</span>
+            <a class="fresh-pill" id="home-fresh-pill" href="/fresh" hidden>
+              <span class="fresh-pill-dot" id="home-fresh-dot"></span>
+              <span id="home-fresh-label">Contexte frais</span>
+            </a>
           </div>
 
           <div class="metric-card">
@@ -1913,6 +2011,18 @@ button, input { font: inherit; color: inherit; }
           <div class="card">
             <div class="row">
               <div class="row-copy">
+                <span class="row-title">Contexte Frais (bouton toolbar)</span>
+                <span class="row-desc">Ajoute un bouton facultatif dans la barre d’outils pour repartir sur une nouvelle discussion avec résumé.</span>
+              </div>
+              <div class="row-actions">
+                <label class="switch" aria-label="Activer Contexte Frais">
+                  <input type="checkbox" id="tools-fresh-switch">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-copy">
                 <span class="row-title">Rechargement automatique (au repos)</span>
                 <span class="row-desc">Relance proprement Antigravity après un court compte à rebours quand un outil MCP est modifié et qu’aucune conversation n’est en cours.</span>
               </div>
@@ -1978,7 +2088,7 @@ button, input { font: inherit; color: inherit; }
         <div class="page-head">
           <div class="page-head-copy">
             <h1 class="page-title">Mémoire</h1>
-            <p class="page-sub">Prénom, ton, objectifs et graphe local.</p>
+            <p class="page-sub">Ton profil, un résumé grandissant pour reprendre vite et tes souvenirs.</p>
           </div>
           <div class="head-right">
             <label class="switch" aria-label="Activer Mémoire Perso">
@@ -1998,14 +2108,11 @@ button, input { font: inherit; color: inherit; }
                 <span class="row-title">Prénom / pseudo</span>
               </div>
               <div class="row-actions" style="flex:1 1 220px;justify-content:flex-end;">
-                <input type="text" class="text-input" id="mem-name" placeholder="Ex. Rayan" maxlength="40" style="max-width:220px;">
-                <button type="button" class="btn btn-sm btn-primary" id="btn-mem-save-name">Enregistrer</button>
+                <input type="text" class="text-input" id="mem-name" placeholder="Ex. Rayan" maxlength="40" style="max-width:200px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-mem-save-name">OK</button>
               </div>
             </div>
             <div class="row" style="flex-direction:column;align-items:stretch;gap:10px;">
-              <div class="row-copy" style="flex:none;">
-                <span class="row-title">Ton</span>
-              </div>
               <div class="mem-seg" id="mem-tone-seg" role="group" aria-label="Ton de l’IA">
                 <button type="button" class="mem-seg-btn" data-mem-tone="direct">Naturel</button>
                 <button type="button" class="mem-seg-btn" data-mem-tone="pote">Pote</button>
@@ -2019,8 +2126,8 @@ button, input { font: inherit; color: inherit; }
             </div>
             <div class="row">
               <div class="row-copy">
-                <span class="row-title">Apprentissage auto</span>
-                <span class="row-desc">Détecte « je m’appelle… », « mon objectif… », « retiens que… ».</span>
+                <span class="row-title">Auto-apprentissage</span>
+                <span class="row-desc">Met à jour tes souvenirs et le résumé grandissant automatiquement.</span>
               </div>
               <div class="row-actions">
                 <label class="switch" aria-label="Apprentissage automatique">
@@ -2034,36 +2141,47 @@ button, input { font: inherit; color: inherit; }
 
         <div class="section-block">
           <div class="section-head">
-            <h2 class="section-title">Objectifs</h2>
+            <h2 class="section-title">Résumé grandissant</h2>
+            <span class="section-sub" id="mem-summary-mode">Auto</span>
           </div>
           <div class="card">
-            <div class="mem-list" id="mem-goals-list"></div>
-            <div class="mem-add">
-              <input type="text" class="text-input" id="mem-goal-input" placeholder="Ajouter un objectif" maxlength="140">
-              <button type="button" class="btn btn-sm" id="btn-mem-add-goal">Ajouter</button>
+            <div style="padding:12px 14px;">
+              <textarea class="mem-summary" id="mem-summary" maxlength="1400" placeholder="Se remplit automatiquement à chaque fin d’échange pour reprendre un projet depuis n’importe quelle discussion."></textarea>
+              <div class="mem-sum-bar">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-mem-save-summary">Enregistrer</button>
+                  <button type="button" class="btn btn-sm" id="btn-mem-capture-thread">Capturer cette discussion</button>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-sm btn-ghost" id="btn-mem-rebuild-summary">Auto</button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="btn-mem-clear-summary">Vider</button>
+                </div>
+              </div>
             </div>
+            <div class="mem-threads" id="mem-threads-list" hidden></div>
           </div>
         </div>
 
         <div class="section-block">
           <div class="section-head">
-            <h2 class="section-title">Souvenirs retenus</h2>
+            <h2 class="section-title">Mémoires enregistrées</h2>
+            <span class="section-sub" id="mem-count">0</span>
           </div>
           <div class="card">
-            <div class="mem-list" id="mem-facts-list"></div>
+            <div class="mem-list" id="mem-items-list"></div>
             <div class="mem-add">
-              <input type="text" class="text-input" id="mem-fact-input" placeholder="Ajouter un élément à retenir" maxlength="180">
-              <button type="button" class="btn btn-sm" id="btn-mem-add-fact">Ajouter</button>
+              <input type="text" class="text-input" id="mem-item-input" placeholder="Ajouter un souvenir (ex. objectif, préférence, stack…)" maxlength="180">
+              <button type="button" class="btn btn-sm" id="btn-mem-add-item">Ajouter</button>
             </div>
           </div>
         </div>
 
         <div class="section-block">
-          <div class="section-head">
-            <h2 class="section-title">Graphe long terme (Memory MCP)</h2>
-            <span class="section-sub">modelcontextprotocol/servers</span>
-          </div>
-          <div class="card">
+          <details class="mem-details">
+            <summary>
+              <span>Avancé · Graphe Memory MCP</span>
+              <span class="section-sub" id="mem-graph-badge">modelcontextprotocol/servers</span>
+            </summary>
             <div class="row">
               <div class="row-copy">
                 <span class="row-title" id="mem-graph-title">Memory MCP</span>
@@ -2074,7 +2192,7 @@ button, input { font: inherit; color: inherit; }
                 <button type="button" class="btn btn-sm" id="btn-mem-graph-clear">Vider</button>
               </div>
             </div>
-          </div>
+          </details>
         </div>
       </div>
     </section>
@@ -2510,6 +2628,24 @@ function renderHome(x) {
   el('watchdog-notice').hidden = !summary.watchdogConflict?.active;
   renderCosmic(x);
   renderMemoryTab(x);
+
+  const freshPill = el('home-fresh-pill');
+  const freshEnabled = Boolean(x.contextFresh?.enabled);
+  const fRec = x.freshStatus || { level: 'fresh', color: '#4caf78', badge: 'Frais', pct: 0 };
+  if (freshPill) {
+    freshPill.hidden = !freshEnabled;
+    if (freshEnabled) {
+      const fColor = fRec.color || '#4caf78';
+      freshPill.style.borderColor = fColor + '66';
+      freshPill.style.background = fColor + '1f';
+      const fDot = el('home-fresh-dot');
+      if (fDot) fDot.style.background = fColor;
+      const fLbl = el('home-fresh-label');
+      if (fLbl) fLbl.textContent = x.max ? `Contexte frais · ${fRec.badge} (${Math.round(fRec.pct || 0)} %)` : 'Contexte frais';
+    }
+  }
+  const tFreshSw = el('tools-fresh-switch');
+  if (tFreshSw && document.activeElement !== tFreshSw) tFreshSw.checked = freshEnabled;
 
   const pct = x.max ? Math.min(100, Math.round((x.used * 100) / x.max)) : 0;
   const cutPct = Math.max(5, c.threshold - 5);
@@ -3499,8 +3635,8 @@ async function saveCosmic(patch) {
 })();
 
 let memBusy = false;
-let memGoalsCache = [];
-let memFactsCache = [];
+let memItemsCache = [];
+let memThreadsCache = [];
 
 function renderMemList(containerId, items, emptyText, onRemove) {
   const box = el(containerId);
@@ -3522,13 +3658,38 @@ function renderMemList(containerId, items, emptyText, onRemove) {
   });
 }
 
+function renderMemThreads(items) {
+  const box = el('mem-threads-list');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!items.length) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  items.forEach((t, idx) => {
+    const row = make('div', 'mem-thread');
+    row.appendChild(make('span', 'mem-proj', t.project || 'Général'));
+    row.appendChild(make('span', 'mem-thread-txt', t.summary || t.title || ''));
+    const btn = make('button', 'mem-x', '×');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Retirer');
+    btn.addEventListener('click', () => {
+      const next = memThreadsCache.filter((_, i) => i !== idx);
+      saveUserMemory({ recentThreads: next });
+    });
+    row.appendChild(btn);
+    box.appendChild(row);
+  });
+}
+
 function renderMemoryTab(x) {
-  const m = x?.userMemory || { enabled: false, name: '', tone: 'direct', customTone: '', goals: [], facts: [], autoLearn: true };
+  const m = x?.userMemory || { enabled: false, name: '', tone: 'direct', customTone: '', memories: [], projectSummary: '', summaryAuto: true, recentThreads: [], autoLearn: true };
   const g = x?.memoryGraphStats || { entities: 0, observations: 0, configured: false };
   const mcpAddon = addonsSnap?.addons?.find(a => a.id === 'memory-mcp') || null;
 
-  memGoalsCache = Array.isArray(m.goals) ? [...m.goals] : [];
-  memFactsCache = Array.isArray(m.facts) ? [...m.facts] : [];
+  memItemsCache = Array.isArray(m.memories) ? [...m.memories] : [];
+  memThreadsCache = Array.isArray(m.recentThreads) ? [...m.recentThreads] : [];
 
   if (!memBusy) {
     const sw = el('sw-usermem-enabled');
@@ -3539,7 +3700,14 @@ function renderMemoryTab(x) {
     if (nameIn && document.activeElement !== nameIn) nameIn.value = m.name || '';
     const ctIn = el('mem-custom-tone');
     if (ctIn && document.activeElement !== ctIn) ctIn.value = m.customTone || '';
+    const sumIn = el('mem-summary');
+    if (sumIn && document.activeElement !== sumIn) sumIn.value = m.projectSummary || '';
   }
+
+  const sumMode = el('mem-summary-mode');
+  if (sumMode) sumMode.textContent = m.summaryAuto === false ? 'Manuel' : 'Auto';
+  const countEl = el('mem-count');
+  if (countEl) countEl.textContent = String(memItemsCache.length);
 
   document.querySelectorAll('#mem-tone-seg .mem-seg-btn').forEach(btn => {
     btn.classList.toggle('is-active', btn.dataset.memTone === (m.tone || 'direct'));
@@ -3547,13 +3715,10 @@ function renderMemoryTab(x) {
   const ctWrap = el('mem-custom-tone-wrap');
   if (ctWrap) ctWrap.hidden = m.tone !== 'custom';
 
-  renderMemList('mem-goals-list', memGoalsCache, 'Aucun objectif enregistré.', (idx) => {
-    const next = memGoalsCache.filter((_, i) => i !== idx);
-    saveUserMemory({ goals: next });
-  });
-  renderMemList('mem-facts-list', memFactsCache, 'Aucun souvenir enregistré.', (idx) => {
-    const next = memFactsCache.filter((_, i) => i !== idx);
-    saveUserMemory({ facts: next });
+  renderMemThreads(memThreadsCache);
+  renderMemList('mem-items-list', memItemsCache, 'Aucun souvenir enregistré.', (idx) => {
+    const next = memItemsCache.filter((_, i) => i !== idx);
+    saveUserMemory({ memories: next });
   });
 
   const gTitle = el('mem-graph-title');
@@ -3615,25 +3780,52 @@ async function saveUserMemory(patch) {
   el('btn-mem-save-tone')?.addEventListener('click', saveTone);
   el('mem-custom-tone')?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') saveTone(); });
 
-  const addGoal = () => {
-    const inp = el('mem-goal-input');
-    const v = (inp?.value || '').trim();
-    if (!v) return;
-    inp.value = '';
-    saveUserMemory({ goals: [v, ...memGoalsCache] });
-  };
-  el('btn-mem-add-goal')?.addEventListener('click', addGoal);
-  el('mem-goal-input')?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addGoal(); });
+  el('btn-mem-save-summary')?.addEventListener('click', () => {
+    saveUserMemory({ projectSummary: (el('mem-summary')?.value || '').trim(), summaryAuto: false });
+  });
+  el('btn-mem-clear-summary')?.addEventListener('click', () => {
+    saveUserMemory({ projectSummary: '', summaryAuto: false });
+  });
+  el('btn-mem-rebuild-summary')?.addEventListener('click', async () => {
+    try {
+      const res = await post('/tools/memory/rebuild-summary');
+      if (res?.status) { statusData = res.status; renderMemoryTab(statusData); }
+      flash('Résumé resynthétisé', false);
+    } catch (e) {
+      flash(e.message || 'Erreur résumé', true);
+    }
+  });
+  el('btn-mem-capture-thread')?.addEventListener('click', async () => {
+    try {
+      const res = await post('/tools/memory/sync-from-thread', {});
+      if (res?.status) { statusData = res.status; renderMemoryTab(statusData); }
+      flash('Discussion ajoutée au résumé', false);
+    } catch (e) {
+      flash(e.message || 'Aucune discussion active', true);
+    }
+  });
 
-  const addFact = () => {
-    const inp = el('mem-fact-input');
+  const addItem = () => {
+    const inp = el('mem-item-input');
     const v = (inp?.value || '').trim();
     if (!v) return;
     inp.value = '';
-    saveUserMemory({ facts: [v, ...memFactsCache] });
+    saveUserMemory({ memories: [v, ...memItemsCache] });
   };
-  el('btn-mem-add-fact')?.addEventListener('click', addFact);
-  el('mem-fact-input')?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addFact(); });
+  el('btn-mem-add-item')?.addEventListener('click', addItem);
+  el('mem-item-input')?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addItem(); });
+
+  el('tools-fresh-switch')?.addEventListener('change', async (ev) => {
+    const enabled = ev.target.checked;
+    try {
+      const res = await post('/addons/setup', { id: 'context-fresh', enabled });
+      if (res?.snapshot) addonsSnap = res.snapshot;
+      await refreshStatus();
+      handleReloadResponse(res, enabled ? 'Contexte Frais activé — rechargement requis.' : 'Contexte Frais désactivé.');
+    } catch (e) {
+      flash(e.message || 'Erreur Contexte Frais', true);
+    }
+  });
 
   el('btn-mem-mcp-action')?.addEventListener('click', async (ev) => {
     const action = ev.currentTarget.dataset.action;

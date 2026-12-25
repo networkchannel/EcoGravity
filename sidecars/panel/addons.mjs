@@ -38,7 +38,8 @@ const USER_MEMORY_FILE = join(ROOT, "user-memory.json");
 const MEMORY_GRAPH_FILE = join(ROOT, "memory-graph.jsonl");
 const COSMIC_STATE_FILE = join(ROOT, "cosmic-state.json");
 const RELOAD_FILE = join(ROOT, "reload-needed.json");
-const NATIVE_HOOK_KEYS = ["eco-read-guard", "eco-shell-guard", "eco-persistent-mode", "eco-auto-verify", "eco-smart-context", "eco-memory", "eco-cosmic-router", "eco-user-memory"];
+const PLUGIN_SIDECAR = join(PLUGIN_DIR, "sidecars", "panel", "sidecar.json");
+const NATIVE_HOOK_KEYS = ["eco-read-guard", "eco-shell-guard", "eco-persistent-mode", "eco-auto-verify", "eco-smart-context", "eco-memory", "eco-cosmic-router", "eco-user-memory", "eco-context-fresh"];
 const HOT_TOGGLE_IDS = new Set(["rtk", "eco-read-guard", "flash-agents", "persistent-mode", "auto-verify", "smart-context", "project-memory", "cosmic", "user-memory"]);
 const COSMIC_MODES = ["auto", "low", "medium", "high", "xhigh", "ultra"];
 const USER_TONE_PRESETS = {
@@ -81,6 +82,7 @@ function readAddonsCfg() {
     smartContext: { enabled: Boolean(d?.smartContext?.enabled) },
     projectMemory: { enabled: Boolean(d?.projectMemory?.enabled) },
     userMemory: { enabled: Boolean(d?.userMemory?.enabled) },
+    contextFresh: { enabled: Boolean(d?.contextFresh?.enabled) },
     cosmic: {
       enabled: Boolean(d?.cosmic?.enabled),
       mode: COSMIC_MODES.includes(d?.cosmic?.mode) ? d.cosmic.mode : "auto",
@@ -480,6 +482,14 @@ export const ADDON_CATALOG = [
     category: "code",
     gain: "Graphe local JSONL",
     desc: "Serveur officiel @modelcontextprotocol/server-memory (0 clé API) : graphe local d'entités, relations et souvenirs."
+  },
+  {
+    id: "context-fresh",
+    name: "Contexte Frais",
+    repo: "EcoGravity natif",
+    category: "native",
+    gain: "Facultatif · 1 clic",
+    desc: "Ajoute un bouton dans la barre d'outils pour repartir sur une nouvelle discussion avec résumé selon la taille du contexte."
   }
 ];
 
@@ -714,6 +724,18 @@ function detectAddonState(def, cfg) {
         binaryPath: existsSync(entry) ? entry : "",
         canConfigure: Boolean(existsSync(entry) || npx),
         canTest: Boolean(existsSync(entry) || npx),
+        conflict: false
+      };
+    }
+    case "context-fresh": {
+      const en = Boolean(cfg.contextFresh?.enabled);
+      return {
+        installed: true,
+        configured: en,
+        managedBy: en ? "ecogravity" : null,
+        binaryPath: join(PLUGIN_DIR, "scripts", "eco-context-fresh.mjs"),
+        canConfigure: true,
+        canTest: true,
         conflict: false
       };
     }
@@ -987,6 +1009,17 @@ export function setupAddon(id, enabled) {
       markReloadNeeded(`Memory MCP ${enabled ? "activé" : "désactivé"}`);
       break;
     }
+    case "context-fresh": {
+      cfg.contextFresh.enabled = Boolean(enabled);
+      saveAddonsCfg(cfg);
+      const viewsChanged = syncSidecarViews();
+      const hooksChanged = ensurePluginHooksActive();
+      reloadRequired = Boolean(viewsChanged || hooksChanged);
+      if (viewsChanged) {
+        markReloadNeeded("Bouton Contexte Frais");
+      }
+      break;
+    }
     default:
       throw new Error("Configuration manuelle non nécessaire pour cet add-on.");
   }
@@ -1150,7 +1183,14 @@ export async function testAddon(id) {
     case "user-memory": {
       const p = join(PLUGIN_DIR, "scripts", "eco-user-memory.mjs");
       const m = getUserMemory();
-      return existsSync(p) ? { ok: true, output: `${m.name || "Sans prénom"} · ton ${m.tone} · ${m.goals.length} objectif(s), ${m.facts.length} souvenir(s).` } : { ok: false, output: "Script manquant." };
+      return existsSync(p) ? { ok: true, output: `${m.name || "Sans prénom"} · ton ${m.tone} · ${m.memories.length} souvenir(s)${m.projectSummary ? " · résumé actif" : ""}.` } : { ok: false, output: "Script manquant." };
+    }
+    case "context-fresh": {
+      const p = join(PLUGIN_DIR, "scripts", "eco-context-fresh.mjs");
+      const v = join(PLUGIN_DIR, "sidecars", "panel", "fresh.html");
+      return existsSync(p) && existsSync(v)
+        ? { ok: true, output: readAddonsCfg().contextFresh.enabled ? "Actif · bouton toolbar activé." : "Désactivé (facultatif)." }
+        : { ok: false, output: "Fichiers Contexte Frais manquants." };
     }
     case "memory-mcp": {
       const entry = join(NPM_GLOBAL, "node_modules", "@modelcontextprotocol", "server-memory", "dist", "index.js");
@@ -1675,16 +1715,99 @@ function cleanUserList(arr, max) {
   return out;
 }
 
+const ID_RE_ADDONS = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+const MAX_USER_MEMORIES = 30;
+const MAX_USER_RECENT = 10;
+const MAX_USER_SUMMARY = 1400;
+
+function cleanRecentThreadsLocal(arr) {
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of arr) {
+    if (!item || typeof item !== "object") continue;
+    const id = String(item.id || "").trim();
+    const project = String(item.project || "Général").replace(/\s+/g, " ").trim().slice(0, 40) || "Général";
+    const title = String(item.title || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const summary = String(item.summary || "").replace(/\s+/g, " ").trim().slice(0, 260);
+    const at = Number(item.at) || 0;
+    if (!summary) continue;
+    const key = id && ID_RE_ADDONS.test(id) ? id.toLowerCase() : `${project.toLowerCase()}|${summary.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: id && ID_RE_ADDONS.test(id) ? id : "", project, title, summary, at });
+    if (out.length >= MAX_USER_RECENT) break;
+  }
+  return out;
+}
+
+function buildGrowingSummary(recentThreads) {
+  const list = cleanRecentThreadsLocal(recentThreads).slice(0, 4);
+  if (!list.length) return "";
+  return list.map(t => {
+    const head = t.project && t.project !== "Général" ? `[${t.project}] ` : "";
+    const ttl = t.title ? `${t.title} — ` : "";
+    return `• ${head}${ttl}${t.summary}`;
+  }).join("\n").slice(0, MAX_USER_SUMMARY);
+}
+
+export function syncSidecarViews() {
+  try {
+    if (!existsSync(PLUGIN_SIDECAR)) return false;
+    const raw = readFileSync(PLUGIN_SIDECAR, "utf8");
+    const doc = JSON.parse(raw);
+    if (!doc || typeof doc !== "object") return false;
+    const baseViews = [
+      { path: "/", entrypoint: "SIDECAR_UI_ENTRYPOINT_SIDEBAR", title: "EcoGravity", hide_floating_composer: true },
+      { path: "/panel", entrypoint: "SIDECAR_UI_ENTRYPOINT_AUX_PANE", title: "EcoGravity", show_in_toolbar: true },
+      { path: "/cosmic", entrypoint: "SIDECAR_UI_ENTRYPOINT_AUX_PANE", title: "Cosmic Optimizer", show_in_toolbar: true }
+    ];
+    if (readAddonsCfg().contextFresh?.enabled) {
+      baseViews.push({
+        path: "/fresh",
+        entrypoint: "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        title: "Contexte frais",
+        show_in_toolbar: true
+      });
+    }
+    const curViews = Array.isArray(doc?.ui_config?.views) ? doc.ui_config.views : [];
+    const curNorm = JSON.stringify(curViews);
+    const nextNorm = JSON.stringify(baseViews);
+    if (curNorm === nextNorm) return false;
+    doc.ui_config = { ...(doc.ui_config || {}), views: baseViews };
+    writeAtomic(PLUGIN_SIDECAR, JSON.stringify(doc, null, 2) + "\n");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function getUserMemory() {
   const d = readJson(USER_MEMORY_FILE, {}) || {};
   const tone = Object.prototype.hasOwnProperty.call(USER_TONE_PRESETS, d.tone) ? d.tone : "direct";
+  let rawMemories = Array.isArray(d.memories) ? d.memories : null;
+  if (rawMemories === null && (Array.isArray(d.goals) || Array.isArray(d.facts))) {
+    const g = (Array.isArray(d.goals) ? d.goals : []).map(x => {
+      const s = String(x || "").replace(/\s+/g, " ").trim();
+      return s ? (/^objectif\b/i.test(s) ? s : `Objectif : ${s}`) : "";
+    }).filter(Boolean);
+    rawMemories = [...g, ...(Array.isArray(d.facts) ? d.facts : [])];
+  }
+  const recentThreads = cleanRecentThreadsLocal(d.recentThreads);
+  const summaryAuto = d.summaryAuto !== false;
+  let projectSummary = String(d.projectSummary || "").replace(/\r\n/g, "\n").trim().slice(0, MAX_USER_SUMMARY);
+  if (!projectSummary && summaryAuto && recentThreads.length) {
+    projectSummary = buildGrowingSummary(recentThreads);
+  }
   return {
     enabled: Boolean(readAddonsCfg().userMemory?.enabled),
     name: String(d.name || "").replace(/\s+/g, " ").trim().slice(0, 40),
     tone,
     customTone: String(d.customTone || "").replace(/\s+/g, " ").trim().slice(0, 240),
-    goals: cleanUserList(d.goals, 8),
-    facts: cleanUserList(d.facts, 30),
+    memories: cleanUserList(rawMemories || [], MAX_USER_MEMORIES),
+    projectSummary,
+    summaryAuto,
+    recentThreads,
     autoLearn: d.autoLearn !== false,
     updatedAt: Number(d.updatedAt) || 0
   };
@@ -1734,10 +1857,15 @@ export function syncUserMemoryRule() {
       if (m.name) lines.push(`- **Utilisateur** : **${m.name}** — utilise son prénom naturellement quand c'est pertinent.`);
       const toneText = m.tone === "custom" ? (m.customTone || USER_TONE_PRESETS.direct) : (USER_TONE_PRESETS[m.tone] || USER_TONE_PRESETS.direct);
       if (toneText) lines.push(`- **Ton** : ${toneText}`);
-      if (m.goals.length) lines.push(`- **Objectifs en cours** : ${m.goals.map(g => `« ${g} »`).join(" · ")}.`);
-      if (m.facts.length) {
-        lines.push("- **À retenir** :");
-        for (const f of m.facts.slice(0, 15)) lines.push(`  - ${f}`);
+      if (m.projectSummary) {
+        lines.push("- **Reprise rapide / Résumé en cours** :");
+        for (const sl of m.projectSummary.split(/\r?\n/).slice(0, 8)) {
+          if (sl.trim()) lines.push(`  ${sl.trim()}`);
+        }
+      }
+      if (m.memories.length) {
+        lines.push("- **Mémoires enregistrées** :");
+        for (const f of m.memories.slice(0, 15)) lines.push(`  - ${f}`);
       }
     }
     if (hasMcp) {
@@ -1752,6 +1880,58 @@ export function syncUserMemoryRule() {
   }
 }
 
+export function appendGrowingSummary({ id = "", project = "Général", title = "", summary = "" } = {}) {
+  const cur = getUserMemory();
+  if (!cur.enabled) return false;
+  const cleanSum = String(summary || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  if (!cleanSum) return false;
+  const cleanId = typeof id === "string" && ID_RE_ADDONS.test(id) ? id : "";
+  const entry = {
+    id: cleanId,
+    project: String(project || "Général").replace(/\s+/g, " ").trim().slice(0, 40) || "Général",
+    title: String(title || "").replace(/\s+/g, " ").trim().slice(0, 80),
+    summary: cleanSum,
+    at: Date.now()
+  };
+  const rest = cleanId
+    ? cur.recentThreads.filter(t => t.id.toLowerCase() !== cleanId.toLowerCase())
+    : cur.recentThreads.filter(t => t.summary.toLowerCase() !== cleanSum.toLowerCase());
+  const recentThreads = [entry, ...rest].slice(0, MAX_USER_RECENT);
+  const projectSummary = cur.summaryAuto !== false ? buildGrowingSummary(recentThreads) : cur.projectSummary;
+  const next = {
+    name: cur.name,
+    tone: cur.tone,
+    customTone: cur.customTone,
+    memories: cur.memories,
+    projectSummary,
+    summaryAuto: cur.summaryAuto,
+    recentThreads,
+    autoLearn: cur.autoLearn,
+    updatedAt: Date.now()
+  };
+  writeAtomic(USER_MEMORY_FILE, next);
+  syncUserMemoryRule();
+  return true;
+}
+
+export function rebuildGrowingSummary() {
+  const cur = getUserMemory();
+  const next = {
+    name: cur.name,
+    tone: cur.tone,
+    customTone: cur.customTone,
+    memories: cur.memories,
+    projectSummary: buildGrowingSummary(cur.recentThreads),
+    summaryAuto: true,
+    recentThreads: cur.recentThreads,
+    autoLearn: cur.autoLearn,
+    updatedAt: Date.now()
+  };
+  writeAtomic(USER_MEMORY_FILE, next);
+  syncUserMemoryRule();
+  return { ok: true, userMemory: { ...next, enabled: cur.enabled } };
+}
+
 export function setUserMemory(patch = {}) {
   const cfg = readAddonsCfg();
   if (patch.enabled !== undefined) {
@@ -1759,12 +1939,22 @@ export function setUserMemory(patch = {}) {
     saveAddonsCfg(cfg);
   }
   const cur = getUserMemory();
+  const recentThreads = patch.recentThreads !== undefined ? cleanRecentThreadsLocal(patch.recentThreads) : cur.recentThreads;
+  const summaryAuto = patch.summaryAuto !== undefined ? Boolean(patch.summaryAuto) : (patch.projectSummary !== undefined ? false : cur.summaryAuto);
+  const projectSummary = patch.projectSummary !== undefined
+    ? String(patch.projectSummary || "").replace(/\r\n/g, "\n").trim().slice(0, MAX_USER_SUMMARY)
+    : (summaryAuto && patch.recentThreads !== undefined ? buildGrowingSummary(recentThreads) : cur.projectSummary);
+  const memories = patch.memories !== undefined
+    ? cleanUserList(patch.memories, MAX_USER_MEMORIES)
+    : cur.memories;
   const next = {
     name: patch.name !== undefined ? String(patch.name || "").replace(/\s+/g, " ").trim().slice(0, 40) : cur.name,
     tone: patch.tone !== undefined && Object.prototype.hasOwnProperty.call(USER_TONE_PRESETS, patch.tone) ? patch.tone : cur.tone,
     customTone: patch.customTone !== undefined ? String(patch.customTone || "").replace(/\s+/g, " ").trim().slice(0, 240) : cur.customTone,
-    goals: patch.goals !== undefined ? cleanUserList(patch.goals, 8) : cur.goals,
-    facts: patch.facts !== undefined ? cleanUserList(patch.facts, 30) : cur.facts,
+    memories,
+    projectSummary,
+    summaryAuto,
+    recentThreads,
     autoLearn: patch.autoLearn !== undefined ? Boolean(patch.autoLearn) : cur.autoLearn,
     updatedAt: Date.now()
   };
@@ -1866,6 +2056,7 @@ export function getAddonsSnapshot(autoCompactEnabled = true) {
     persistentMode: cfg.persistentMode,
     cosmic: cfg.cosmic,
     cosmicState: getCosmicState(),
+    contextFresh: cfg.contextFresh,
     autoReload: cfg.autoReload,
     reloadState: getReloadState(),
     recentProjects: getRecentProjects(),

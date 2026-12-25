@@ -14,6 +14,8 @@ sealed class Watcher : IDisposable
     readonly Dictionary<string,(DateTimeOffset Stamp,Meter Meter)> cache=new();
     readonly Dictionary<string,(long Used,long Max)> tokens=new();
     readonly Dictionary<string,DateTimeOffset> tokenSeen=new();
+    readonly Dictionary<string,ThreadInfo> threadMap=new();
+    string lastMetaStamp="";
     readonly Dictionary<string,(long Size,DateTimeOffset LastChange)> taskActivity=new();
     readonly Dictionary<string,bool> daemonCache=new();
     readonly HashSet<string> unstuckTasks=new();
@@ -30,6 +32,33 @@ sealed class Watcher : IDisposable
         (cooldown.TryGetValue(m.Id,out var t) && DateTimeOffset.UtcNow < t);
 
     void PublishTokens() { try { Settings.WriteTokens(tokens); } catch { } }
+    void PublishThreadsMeta(IReadOnlyList<ThreadInfo> list, bool force=false)
+    {
+        try {
+            var top = list.Take(15).ToArray();
+            var stamp = string.Join("|", top.Select(t => {
+                tokens.TryGetValue(t.Id, out var tk);
+                return $"{t.Id}:{t.Updated.ToUnixTimeMilliseconds()}:{t.State}:{tk.Used}:{tk.Max}:{t.Title.Length}";
+            }));
+            if (!force && stamp == lastMetaStamp) return;
+            lastMetaStamp = stamp;
+            var payload = top.Select(t => {
+                tokens.TryGetValue(t.Id, out var tk);
+                return (object)new {
+                    id = t.Id,
+                    title = t.Title,
+                    projectId = t.ProjectId,
+                    environmentId = t.EnvironmentId,
+                    summary = t.Summary,
+                    state = t.State,
+                    updatedAt = t.Updated.ToUnixTimeMilliseconds(),
+                    used = tk.Used,
+                    max = tk.Max
+                };
+            });
+            Settings.WriteThreadsMeta(payload);
+        } catch { }
+    }
     void RecordTokens(string id, long used, long max) { tokens[id]=(used,max); tokenSeen[id]=DateTimeOffset.UtcNow; }
     void PruneMemory(IReadOnlyCollection<string> activeIds)
     {
@@ -243,6 +272,7 @@ sealed class Watcher : IDisposable
             Client ??= await Task.Run(Hub.Find);
             if (Client==null) { Active=false; Connection("En attente d’Antigravity"); Display(null,null); return; }
             var list=await Client.Recent();
+            foreach (var item in list) threadMap[item.Id] = item;
             Connection("Antigravity "+Client.Version);
             Active=list.Any(t=>t.State=="RUN_STATE_RUNNING") || pending.Count>0;
             await Verify();
@@ -311,6 +341,7 @@ sealed class Watcher : IDisposable
                 }
             }
             if (measured) PublishTokens();
+            PublishThreadsMeta(list, measured);
             await CheckPersistentTasks();
             PruneMemory(list.Select(t => t.Id).ToArray());
             if (cache.Count>50) cache.Clear();

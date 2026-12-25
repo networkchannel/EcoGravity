@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 
 namespace AutoCompact;
 
-record ThreadInfo(string Id, string Title, string State, DateTimeOffset Updated);
+record ThreadInfo(string Id, string Title, string State, DateTimeOffset Updated, string ProjectId = "", string EnvironmentId = "", string Summary = "");
 record BgTask(string ConversationId, string TaskId, string ToolName, string Summary, string Description, DateTimeOffset StartTime, int StepIndex, string LogPath);
 record Meter(string Id, string Turn, int Steps, long Used, long Max, bool Idle,
     bool Normal, bool Checkpoint, DateTimeOffset Completed, bool AfterCompaction = false)
@@ -123,7 +123,10 @@ sealed class Hub : IDisposable
             Text(item?["metadata"]?["parentConversationId"])!="" || Yes(item?["annotations"]?["archived"])) return null;
         string title=Text(item?["annotations"]?["title"]).Replace('\r',' ').Replace('\n',' ').Trim();
         if (title.Length==0) title="Discussion "+id[..8];
-        return new(id,title,Text(item?["state"]?["runState"]),Time(item?["state"]?["updateTime"]));
+        string projectId=Text(item?["metadata"]?["projectId"]);
+        string environmentId=Text(item?["metadata"]?["environmentId"]);
+        string summary=Text(item?["state"]?["summary"]).Replace('\r',' ').Replace('\n',' ').Trim();
+        return new(id,title,Text(item?["state"]?["runState"]),Time(item?["state"]?["updateTime"]),projectId,environmentId,summary);
     }
 
     public async Task<List<ThreadInfo>> Recent()
@@ -285,6 +288,28 @@ sealed class Hub : IDisposable
         return new { cascadeId = id, items };
     }
     public async Task Compact(string id, string? prompt = null) => await Call(Service+"SendUserCascadeMessage", Command(id, prompt));
+    public async Task<JsonNode> CreateConversation(string? title, string? projectId, string? environmentId, string[]? tags, string prompt, string? model = null)
+    {
+        var payload = new JsonObject
+        {
+            ["prompt"] = new JsonArray { new JsonObject { ["text"] = prompt } }
+        };
+        if (!string.IsNullOrWhiteSpace(title)) payload["title"] = title.Trim();
+        bool includeProject = !string.IsNullOrWhiteSpace(projectId) && !string.Equals(projectId.Trim(), "outside-of-project", StringComparison.OrdinalIgnoreCase);
+        if (includeProject)
+        {
+            payload["projectId"] = projectId!.Trim();
+            if (!string.IsNullOrWhiteSpace(environmentId)) payload["environmentId"] = environmentId.Trim();
+        }
+        if (tags != null && tags.Length > 0)
+        {
+            var tagArr = new JsonArray();
+            foreach (var tag in tags) if (!string.IsNullOrWhiteSpace(tag)) tagArr.Add(tag.Trim());
+            if (tagArr.Count > 0) payload["tags"] = tagArr;
+        }
+        if (!string.IsNullOrWhiteSpace(model)) payload["model"] = model.Trim();
+        return await Call(Conv + "CreateConversation", payload);
+    }
     public void Dispose()=>http.Dispose();
 }
 

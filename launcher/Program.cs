@@ -14,6 +14,7 @@ static class Program
         if (args.Contains("--diagnostic")) { Diagnostic().GetAwaiter().GetResult(); return; }
         if (args.Contains("--restart-antigravity")) { Installer.RestartAntigravityAsync().GetAwaiter().GetResult(); return; }
         if (args.Contains("--install-silent")) { Installer.InstallPlugin("essential", true, applyProfile: false); return; }
+        if (args.Length >= 2 && args[0] == "--create-conversation") { CreateConversationCli(args[1]).GetAwaiter().GetResult(); return; }
         if (args.Length >= 2 && args[0] == "--apply-update" && int.TryParse(args[1], out var oldPid))
         {
             Installer.ApplyUpdate(oldPid);
@@ -44,6 +45,48 @@ static class Program
     static extern bool PostMessage(IntPtr hwnd,int msg,IntPtr w,IntPtr l);
     internal static int HostPid;
     internal static readonly int Wake=RegisterWindowMessage("AutoCompact.AG.Show.1");
+    static async Task CreateConversationCli(string payloadPath)
+    {
+        try
+        {
+            if (!File.Exists(payloadPath))
+            {
+                Console.Out.WriteLine(JsonSerializer.Serialize(new { ok = false, error = "Payload introuvable." }));
+                Environment.ExitCode = 1;
+                return;
+            }
+            var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(payloadPath));
+            var title = node?["title"]?.ToString();
+            var projectId = node?["projectId"]?.ToString();
+            var environmentId = node?["environmentId"]?.ToString();
+            var prompt = node?["prompt"]?.ToString() ?? "";
+            var model = node?["model"]?.ToString();
+            var tags = node?["tags"]?.AsArray().Select(x => x?.ToString() ?? "").Where(s => s.Length > 0).ToArray();
+            if (string.IsNullOrWhiteSpace(prompt))
+            {
+                Console.Out.WriteLine(JsonSerializer.Serialize(new { ok = false, error = "Prompt vide." }));
+                Environment.ExitCode = 1;
+                return;
+            }
+            using var hub = Hub.Find();
+            if (hub == null)
+            {
+                Console.Out.WriteLine(JsonSerializer.Serialize(new { ok = false, error = "Antigravity introuvable." }));
+                Environment.ExitCode = 1;
+                return;
+            }
+            var res = await hub.CreateConversation(title, projectId, environmentId, tags, prompt, model);
+            var convId = res["conversation"]?["id"]?.ToString() ?? "";
+            var convTitle = res["conversation"]?["annotations"]?["title"]?.ToString() ?? title ?? "";
+            Console.Out.WriteLine(JsonSerializer.Serialize(new { ok = true, conversationId = convId, title = convTitle }));
+        }
+        catch (Exception e)
+        {
+            Console.Out.WriteLine(JsonSerializer.Serialize(new { ok = false, error = e.Message }));
+            Environment.ExitCode = 1;
+        }
+    }
+
     static async Task Diagnostic()
     {
         var lines=new List<string>();

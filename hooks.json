@@ -73,6 +73,11 @@
   "eco-user-memory": {
     "enabled": true,
     "SessionStart": [{"type":"command","command":"node ./scripts/eco-user-memory.mjs","timeout":4}],
-    "PreInvocation": [{"type":"command","command":"node ./scripts/eco-user-memory.mjs","timeout":4}]
+    "PreInvocation": [{"type":"command","command":"node ./scripts/eco-user-memory.mjs","timeout":4}],
+    "Stop": [{"type":"command","command":"node ./scripts/eco-user-memory.mjs","timeout":5}]
+  },
+  "eco-context-fresh": {
+    "enabled": true,
+    "PreInvocation": [{"type":"command","command":"node ./scripts/eco-context-fresh.mjs","timeout":3}]
   }
 }

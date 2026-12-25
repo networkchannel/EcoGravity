@@ -13,7 +13,8 @@ record AddonsSnapshot(
     bool cosmicEnabled=false,
     string cosmicMode="auto",
     bool cosmicIdentity=true,
-    bool cosmicBadge=true
+    bool cosmicBadge=true,
+    bool contextFresh=false
 );
 record CosmicState(string resolvedLevel="medium", string reason="", int turnsRouted=0);
 record ReloadInfo(bool needed, string[] reasons, long since, int agPid);
@@ -64,7 +65,8 @@ record Settings(int threshold=50, bool enabled=true, bool notify=true)
             cosmicEnabled: cosmicObj?["enabled"]?.GetValue<bool>() == true,
             cosmicMode: cMode,
             cosmicIdentity: cosmicObj?["customIdentity"] == null || cosmicObj["customIdentity"]!.GetValue<bool>(),
-            cosmicBadge: cosmicObj?["showBadge"] == null || cosmicObj["showBadge"]!.GetValue<bool>()
+            cosmicBadge: cosmicObj?["showBadge"] == null || cosmicObj["showBadge"]!.GetValue<bool>(),
+            contextFresh: obj["contextFresh"]?["enabled"]?.GetValue<bool>() == true
         );
     }
 
@@ -327,6 +329,18 @@ record Settings(int threshold=50, bool enabled=true, bool notify=true)
         var payload=map.ToDictionary(kv=>kv.Key,kv=>new {used=kv.Value.Used,max=kv.Value.Max});
         using (var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None))
             JsonSerializer.Serialize(stream,payload);
+        for (var attempt=0;;attempt++) {
+            try { File.Move(temp,target,true); return; }
+            catch (IOException) when (attempt<4) { Thread.Sleep(25); }
+        }
+    }
+    internal static void WriteThreadsMeta(IEnumerable<object> threads)
+    {
+        Directory.CreateDirectory(GuardDir);
+        var target=Path.Combine(GuardDir,"threads-meta.json");
+        var temp=target+".tmp";
+        using (var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None))
+            JsonSerializer.Serialize(stream,new { updatedAt=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), threads });
         for (var attempt=0;;attempt++) {
             try { File.Move(temp,target,true); return; }
             catch (IOException) when (attempt<4) { Thread.Sleep(25); }
