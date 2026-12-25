@@ -5,6 +5,7 @@ Suite modulaire d’économie de quota pour **Antigravity** (Windows x64).
 ## Contenu
 
 - **AutoCompact** : compresse automatiquement la conversation avant le plafond de contexte, sans interrompre la tâche en cours, avec bannière discrète dans le fil.
+- **Persistent Mode** : watchdog anti-freeze et anti-boucle (détection des tâches terminal bloquées sans écriture de log, injection automatique de `NotificationTimeoutSeconds` et drapeaux non interactifs, coupure des boucles d'appels identiques/ping-pong et reprise automatique après interruption).
 - **Packs d’add-ons en 1 clic** (depuis l’onglet **Add-ons**) :
   - **Essentiel** : AutoCompact, RTK, Eco Read Guard, Ripgrep + fd, style Concis.
   - **Développeur** : tout Essentiel + Context Mode MCP, jCodeMunch MCP, sous-agents Flash.

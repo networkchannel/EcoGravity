@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 namespace AutoCompact;
 
 record ThreadInfo(string Id, string Title, string State, DateTimeOffset Updated);
+record BgTask(string ConversationId, string TaskId, string ToolName, string Summary, string Description, DateTimeOffset StartTime, int StepIndex, string LogPath);
 record Meter(string Id, string Turn, int Steps, long Used, long Max, bool Idle,
     bool Normal, bool Checkpoint, DateTimeOffset Completed, bool AfterCompaction = false)
 {
@@ -145,6 +146,68 @@ sealed class Hub : IDisposable
         },true);
         return Decode(id,u);
     }
+
+    public async Task<List<BgTask>> ListBackgroundTasks()
+    {
+        var data = await Call(Service+"ListBackgroundTasks", new { });
+        var result = new List<BgTask>();
+        var arr = data["tasks"]?.AsArray();
+        if (arr == null) return result;
+        foreach (var entry in arr)
+        {
+            var convId = Text(entry?["conversationId"]);
+            var task = entry?["task"];
+            if (task == null || !Guid.TryParseExact(convId, "D", out _)) continue;
+            var toolName = Text(task["toolName"]);
+            if (!string.Equals(toolName, "run_command", StringComparison.OrdinalIgnoreCase)) continue;
+            var taskId = Text(task["taskId"]);
+            var logUri = Text(task["logUri"]);
+            var logPath = "";
+            if (!string.IsNullOrWhiteSpace(logUri))
+            {
+                try { logPath = new Uri(logUri).LocalPath; } catch { }
+            }
+            result.Add(new BgTask(
+                convId,
+                taskId,
+                toolName,
+                Text(task["toolSummary"]),
+                Text(task["description"]),
+                Time(task["startTime"]),
+                (int)Number(task["stepIndex"]),
+                logPath
+            ));
+        }
+        return result;
+    }
+
+    public async Task<bool> IsStepDaemon(string id, int stepIndex)
+    {
+        try
+        {
+            var zero = new { startIndex = 0, endIndexExclusive = 0 };
+            int start = Math.Max(0, stepIndex);
+            var u = await Call(Service+"StreamAgentStateUpdates", new {
+                conversationId = id, subscriberId = Guid.NewGuid().ToString(),
+                initialStepsPageBounds = new { startIndex = start, endIndexExclusive = start + 1 },
+                initialGeneratorMetadatasPageBounds = zero,
+                initialExecutorMetadatasPageBounds = zero,
+                trajectoryVerbosity = "CLIENT_TRAJECTORY_VERBOSITY_PROD_UI",
+                disableRehydration = true
+            }, true);
+            var step = u["mainTrajectoryUpdate"]?["stepsUpdate"]?["steps"]?.AsArray().FirstOrDefault();
+            var raw = step?["generic"]?["args"]?["IsDaemon"];
+            if (raw == null) return false;
+            return string.Equals(raw.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    public async Task CancelStep(string id, int stepIndex) =>
+        await Call(Service+"CancelCascadeSteps", new { cascadeId = id, stepIndices = new[] { stepIndex } });
+
+    public async Task SendText(string id, string text) =>
+        await Call(Service+"SendUserCascadeMessage", new { cascadeId = id, items = new[] { new { text } } });
 
     public async Task<bool> HasCheckpointSince(string id, int fromStepIndex)
     {

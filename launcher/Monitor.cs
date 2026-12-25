@@ -14,6 +14,11 @@ sealed class Watcher : IDisposable
     readonly Dictionary<string,(DateTimeOffset Stamp,Meter Meter)> cache=new();
     readonly Dictionary<string,(long Used,long Max)> tokens=new();
     readonly Dictionary<string,DateTimeOffset> tokenSeen=new();
+    readonly Dictionary<string,(long Size,DateTimeOffset LastChange)> taskActivity=new();
+    readonly Dictionary<string,bool> daemonCache=new();
+    readonly HashSet<string> unstuckTasks=new();
+    readonly Dictionary<string,DateTimeOffset> recoveryCooldown=new();
+    DateTimeOffset lastBgCheck=DateTimeOffset.MinValue;
     DateTimeOffset lastPrune=DateTimeOffset.MinValue;
     internal bool Active { get; private set; }
     internal Action<string> Report = _=>{};
@@ -73,6 +78,93 @@ sealed class Watcher : IDisposable
             Report("Envoi incertain. Vérification en cours, sans nouvel envoi.");
         }
         return true;
+    }
+
+    static bool IsLikelyDaemonCommand(string desc)
+    {
+        if (string.IsNullOrWhiteSpace(desc)) return false;
+        var d = desc.ToLowerInvariant();
+        string[] hints = ["npm run dev", "pnpm dev", "yarn dev", "next dev", "vite", "watch", "nodemon",
+            "uvicorn", "runserver", "http.server", " serve ", "ngrok", "cloudflared", "tail -f", "wait-event"];
+        return hints.Any(h => d.Contains(h, StringComparison.Ordinal));
+    }
+
+    async Task CheckPersistentTasks()
+    {
+        var cfg = Settings.LoadPersistent();
+        if (!cfg.enabled || Client == null || Stopping) return;
+        var now = DateTimeOffset.UtcNow;
+        if (now - lastBgCheck < TimeSpan.FromSeconds(10)) return;
+        lastBgCheck = now;
+        List<BgTask> tasks;
+        try { tasks = await Client.ListBackgroundTasks(); }
+        catch { return; }
+
+        var liveIds = tasks.Select(t => t.TaskId).ToHashSet();
+        foreach (var k in taskActivity.Keys.Where(k => !liveIds.Contains(k)).ToArray()) taskActivity.Remove(k);
+        foreach (var k in daemonCache.Keys.Where(k => !liveIds.Contains(k)).ToArray()) daemonCache.Remove(k);
+        if (unstuckTasks.Count > 200) unstuckTasks.Clear();
+
+        foreach (var t in tasks)
+        {
+            if (Stopping) return;
+            if (string.IsNullOrEmpty(t.TaskId) || unstuckTasks.Contains(t.TaskId)) continue;
+            if (!daemonCache.TryGetValue(t.TaskId, out var isDaemon))
+            {
+                isDaemon = IsLikelyDaemonCommand(t.Description) || await Client.IsStepDaemon(t.ConversationId, t.StepIndex);
+                daemonCache[t.TaskId] = isDaemon;
+            }
+            if (isDaemon) continue;
+
+            var start = t.StartTime == default ? now : t.StartTime;
+            long size = -1;
+            DateTimeOffset mtime = start;
+            if (!string.IsNullOrEmpty(t.LogPath) && File.Exists(t.LogPath))
+            {
+                try {
+                    var fi = new FileInfo(t.LogPath);
+                    size = fi.Length;
+                    mtime = fi.LastWriteTimeUtc > start ? fi.LastWriteTimeUtc : start;
+                } catch { }
+            }
+
+            if (!taskActivity.TryGetValue(t.TaskId, out var prev) || size != prev.Size || mtime > prev.LastChange)
+            {
+                var changedAt = size != -1 ? mtime : start;
+                if (taskActivity.ContainsKey(t.TaskId) && size != prev.Size) changedAt = now;
+                taskActivity[t.TaskId] = (size, changedAt);
+            }
+
+            var lastChange = taskActivity[t.TaskId].LastChange;
+            if ((now - start).TotalSeconds >= cfg.stallSeconds && (now - lastChange).TotalSeconds >= cfg.stallSeconds)
+            {
+                unstuckTasks.Add(t.TaskId);
+                var shortSum = string.IsNullOrWhiteSpace(t.Summary) ? $"step {t.StepIndex}" : t.Summary.Trim();
+                if (shortSum.Length > 48) shortSum = shortSum[..48] + "…";
+                try
+                {
+                    await Client.CancelStep(t.ConversationId, t.StepIndex);
+                    Settings.RecordPersistentStat("task", shortSum);
+                    Settings.WriteUnstuckFlag(t.ConversationId, shortSum, t.StepIndex);
+                    Report($"Persistent Mode   ·   tâche bloquée libérée ({shortSum})");
+                    if (cfg.autoContinue && (!recoveryCooldown.TryGetValue(t.ConversationId, out var until) || now >= until))
+                    {
+                        recoveryCooldown[t.ConversationId] = now.AddMinutes(5);
+                        var convId = t.ConversationId;
+                        _ = Task.Run(async () =>
+                        {
+                            try {
+                                await Task.Delay(2000);
+                                if (Stopping || Client == null) return;
+                                if ((await Client.Read(convId))?.State == "RUN_STATE_IDLE")
+                                    await Client.SendText(convId, $"EcoGravity Persistent Mode : la commande bloquée « {shortSum} » a été arrêtée après {cfg.stallSeconds}s sans activité. Contourne le blocage et poursuis la tâche en cours.");
+                            } catch { }
+                        });
+                    }
+                }
+                catch { }
+            }
+        }
     }
 
     async Task Verify()
@@ -219,6 +311,7 @@ sealed class Watcher : IDisposable
                 }
             }
             if (measured) PublishTokens();
+            await CheckPersistentTasks();
             PruneMemory(list.Select(t => t.Id).ToArray());
             if (cache.Count>50) cache.Clear();
         } catch {

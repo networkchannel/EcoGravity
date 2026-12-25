@@ -23,5 +23,22 @@
         "hooks": [{"type":"command","command":"node ./scripts/eco-shell-guard.mjs","timeout":5}]
       }
     ]
+  },
+  "eco-persistent-mode": {
+    "enabled": false,
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [{"type":"command","command":"node ./scripts/eco-persistent-guard.mjs","timeout":5}]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [{"type":"command","command":"node ./scripts/eco-persistent-guard.mjs","timeout":5}]
+      }
+    ],
+    "PreInvocation": [{"type":"command","command":"node ./scripts/eco-persistent-guard.mjs","timeout":5}],
+    "Stop": [{"type":"command","command":"node ./scripts/eco-persistent-guard.mjs","timeout":5}]
   }
 }

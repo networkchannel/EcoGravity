@@ -54,7 +54,13 @@ function readAddonsCfg() {
       maxLines: Number.isInteger(d?.readGuard?.maxLines) ? d.readGuard.maxLines : 140
     },
     shellGuard: { enabled: Boolean(d?.shellGuard?.enabled) },
-    flashAgents: { enabled: Boolean(d?.flashAgents?.enabled) }
+    flashAgents: { enabled: Boolean(d?.flashAgents?.enabled) },
+    persistentMode: {
+      enabled: Boolean(d?.persistentMode?.enabled),
+      stallSeconds: Math.max(60, Math.min(900, Math.round(Number(d?.persistentMode?.stallSeconds) || 180))),
+      maxRepeats: Math.max(2, Math.min(6, Math.round(Number(d?.persistentMode?.maxRepeats) || 3))),
+      autoContinue: d?.persistentMode?.autoContinue !== false
+    }
   };
 }
 
@@ -264,6 +270,14 @@ export const ADDON_CATALOG = [
     category: "native",
     gain: "Délégation légère",
     desc: "Ajoute eco-scout (exploration) et eco-worker (tâches mécaniques) sur modèle Flash."
+  },
+  {
+    id: "persistent-mode",
+    name: "Persistent Mode",
+    repo: "EcoGravity natif",
+    category: "native",
+    gain: "Anti-freeze",
+    desc: "Empêche les commandes terminal gelées et les boucles infinies, avec reprise automatique."
   }
 ];
 
@@ -273,8 +287,8 @@ export const INSTALL_PRESETS = [
     name: "Essentiel",
     badge: "Léger",
     desc: "Impact immédiat sans alourdir le prompt avec des serveurs MCP.",
-    items: ["AutoCompact", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
-    addons: ["rtk", "eco-read-guard", "rg-fd"],
+    items: ["AutoCompact", "Persistent Mode", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
+    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -285,7 +299,7 @@ export const INSTALL_PRESETS = [
     badge: "Recommandé",
     desc: "Équilibre optimal pour coder au quotidien : terminal, logs, AST et sous-agents Flash.",
     items: ["Tout Essentiel", "Context Mode", "jCodeMunch", "Sous-agents Flash"],
-    addons: ["rtk", "eco-read-guard", "rg-fd", "context-mode", "jcodemunch", "flash-agents"],
+    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "context-mode", "jcodemunch", "flash-agents"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -296,7 +310,7 @@ export const INSTALL_PRESETS = [
     badge: "Avancé",
     desc: "Ajoute la navigation LSP et la vue dépôt compressée pour les très gros projets.",
     items: ["Tout Développeur", "Repomix MCP", "Serena MCP"],
-    addons: ["rtk", "eco-read-guard", "rg-fd", "context-mode", "jcodemunch", "flash-agents", "repomix", "serena"],
+    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "context-mode", "jcodemunch", "flash-agents", "repomix", "serena"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -410,6 +424,18 @@ function detectAddonState(def, cfg) {
         configured: hasOwn || hasQo,
         managedBy: !hasOwn && hasQo ? "quota-optimizer" : (hasOwn ? "ecogravity" : null),
         binaryPath: hasOwn ? PLUGIN_AGENTS_DIR : (hasQo ? QO_AGENTS : ""),
+        canConfigure: true,
+        canTest: true,
+        conflict: false
+      };
+    }
+    case "persistent-mode": {
+      const pmEnabled = Boolean(cfg.persistentMode?.enabled);
+      return {
+        installed: true,
+        configured: pmEnabled,
+        managedBy: pmEnabled ? "ecogravity" : null,
+        binaryPath: join(PLUGIN_DIR, "scripts", "eco-persistent-guard.mjs"),
         canConfigure: true,
         canTest: true,
         conflict: false
@@ -591,6 +617,13 @@ export function setupAddon(id, enabled) {
       reloadRequired = true;
       break;
     }
+    case "persistent-mode": {
+      cfg.persistentMode.enabled = Boolean(enabled);
+      saveAddonsCfg(cfg);
+      setPluginHookEnabled("eco-persistent-mode", Boolean(enabled));
+      reloadRequired = true;
+      break;
+    }
     default:
       throw new Error("Configuration manuelle non nécessaire pour cet add-on.");
   }
@@ -601,6 +634,23 @@ export function setupAddon(id, enabled) {
 
 function hasQuotaOptimizerRules() {
   return existsSync(join(QO_DIR, "rules", "AGENTS.md"));
+}
+
+export function setPersistentConfig(patch = {}) {
+  const cfg = readAddonsCfg();
+  const cur = cfg.persistentMode;
+  if (typeof patch.enabled === "boolean") cur.enabled = patch.enabled;
+  if (patch.stallSeconds !== undefined) {
+    cur.stallSeconds = Math.max(60, Math.min(900, Math.round(Number(patch.stallSeconds) || 180)));
+  }
+  if (patch.maxRepeats !== undefined) {
+    cur.maxRepeats = Math.max(2, Math.min(6, Math.round(Number(patch.maxRepeats) || 3)));
+  }
+  if (typeof patch.autoContinue === "boolean") cur.autoContinue = patch.autoContinue;
+  saveAddonsCfg(cfg);
+  try { setPluginHookEnabled("eco-persistent-mode", cur.enabled); } catch { }
+  try { syncWorkflowRule(); } catch { }
+  return cur;
 }
 
 export function syncWorkflowRule() {
@@ -635,6 +685,9 @@ export function syncWorkflowRule() {
   }
   if (active.has("rtk")) {
     lines.push("- **RTK** : laisser le hook compresser les commandes CLI verbeuses (git, npm, pytest, dotnet, rg).");
+  }
+  if (active.has("persistent-mode")) {
+    lines.push("- **Persistent Mode** : éviter les commandes interactives bloquantes ; en cas de boucle ou de tâche figée, changer d'approche immédiatement.");
   }
   if (lines.length === 0) {
     if (existsSync(PLUGIN_WORKFLOW_RULE)) {
@@ -701,6 +754,10 @@ export async function testAddon(id) {
       if (hasOwn) return { ok: true, output: "Agents eco-scout / eco-worker présents." };
       if (hasQo) return { ok: true, output: "Agents scout / fast-worker actifs via quota-optimizer." };
       return { ok: false, output: "Aucun agent Flash configuré." };
+    }
+    case "persistent-mode": {
+      const p = join(PLUGIN_DIR, "scripts", "eco-persistent-guard.mjs");
+      return existsSync(p) ? { ok: true, output: `Watchdog prêt : ${p}` } : { ok: false, output: "Script manquant." };
     }
     default:
       return { ok: false, output: "Test indisponible." };
@@ -1190,6 +1247,7 @@ export function getAddonsSnapshot(autoCompactEnabled = true) {
     presets,
     runtimes: getRuntimes(false),
     outputMode: cfg.outputMode,
+    persistentMode: cfg.persistentMode,
     watchdogConflict,
     cache: getCacheStats(),
     reloadHint: "Après activation ou désactivation d'un outil, recharge Antigravity pour l'appliquer."

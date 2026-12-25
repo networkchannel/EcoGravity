@@ -1,10 +1,65 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 namespace AutoCompact;
+record PersistentConfig(bool enabled=false, int stallSeconds=180, int maxRepeats=3, bool autoContinue=true);
 record Settings(int threshold=50, bool enabled=true, bool notify=true)
 {
     internal static string FileName=>Path.Combine(Program.Folder,"settings.json");
+    internal static string AddonsFile=>Path.Combine(Program.Folder,"addons.json");
+    internal static string PersistStatsFile=>Path.Combine(Program.Folder,"persist-stats.json");
     internal static readonly string GuardDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".gemini","autocompact");
+    internal static PersistentConfig LoadPersistent()
+    {
+        try {
+            if (!File.Exists(AddonsFile)) return new PersistentConfig();
+            var node = JsonNode.Parse(File.ReadAllText(AddonsFile))?["persistentMode"];
+            if (node == null) return new PersistentConfig();
+            bool en = node["enabled"]?.GetValue<bool>() == true;
+            int stall = Math.Clamp(node["stallSeconds"]?.GetValue<int>() ?? 180, 60, 900);
+            int repeats = Math.Clamp(node["maxRepeats"]?.GetValue<int>() ?? 3, 2, 6);
+            bool autoCont = node["autoContinue"] == null || node["autoContinue"]!.GetValue<bool>();
+            return new PersistentConfig(en, stall, repeats, autoCont);
+        } catch { return new PersistentConfig(); }
+    }
+    internal static void RecordPersistentStat(string kind, string lastEvent)
+    {
+        try {
+            Directory.CreateDirectory(Program.Folder);
+            int tasksUnstuck = 0, loopsBroken = 0, autoContinues = 0;
+            if (File.Exists(PersistStatsFile)) {
+                try {
+                    var cur = JsonNode.Parse(File.ReadAllText(PersistStatsFile));
+                    tasksUnstuck = cur?["tasksUnstuck"]?.GetValue<int>() ?? 0;
+                    loopsBroken = cur?["loopsBroken"]?.GetValue<int>() ?? 0;
+                    autoContinues = cur?["autoContinues"]?.GetValue<int>() ?? 0;
+                } catch { }
+            }
+            if (kind == "task") tasksUnstuck++;
+            else if (kind == "loop") loopsBroken++;
+            else if (kind == "continue") autoContinues++;
+            var summary = lastEvent.Length > 120 ? lastEvent[..120] : lastEvent;
+            Save("persist-stats.json", new {
+                tasksUnstuck, loopsBroken, autoContinues,
+                lastEvent = summary,
+                updatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+            });
+        } catch { }
+    }
+    internal static void WriteUnstuckFlag(string id, string summary, int stepIndex)
+    {
+        try {
+            if (!Guid.TryParseExact(id,"D",out _)) return;
+            Directory.CreateDirectory(GuardDir);
+            var target = Path.Combine(GuardDir,$"unstuck-{id}.json");
+            var tmp = target+".tmp";
+            File.WriteAllBytes(tmp, JsonSerializer.SerializeToUtf8Bytes(new {
+                summary = summary.Length > 80 ? summary[..80] : summary,
+                stepIndex,
+                at = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+            }));
+            File.Move(tmp,target,true);
+        } catch { }
+    }
     internal static Settings Load()
     {
         if(!File.Exists(FileName)) return new Settings();
@@ -42,6 +97,16 @@ record Settings(int threshold=50, bool enabled=true, bool notify=true)
             foreach (var file in Directory.EnumerateFiles(GuardDir, "state-*.json")) {
                 try {
                     if (now - File.GetLastWriteTimeUtc(file) > stateLimit) TryDelete(file);
+                } catch { }
+            }
+            foreach (var file in Directory.EnumerateFiles(GuardDir, "persist-*.json")) {
+                try {
+                    if (now - File.GetLastWriteTimeUtc(file) > stateLimit) TryDelete(file);
+                } catch { }
+            }
+            foreach (var file in Directory.EnumerateFiles(GuardDir, "unstuck-*.json")) {
+                try {
+                    if (now - File.GetLastWriteTimeUtc(file) > tmpLimit) TryDelete(file);
                 } catch { }
             }
             foreach (var file in Directory.EnumerateFiles(GuardDir, "*.tmp")) {

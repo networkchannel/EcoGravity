@@ -1144,6 +1144,20 @@ button, input { font: inherit; color: inherit; }
 
             <div class="row">
               <div class="row-copy">
+                <span class="row-title">Persistent Mode</span>
+                <span class="row-desc" id="home-pm-desc">Chargement…</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm" id="btn-goto-pm">Régler</button>
+                <label class="switch" aria-label="Activer Persistent Mode">
+                  <input type="checkbox" id="home-pm-enabled">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-copy">
                 <span class="row-title">Add-ons d'économie</span>
                 <span class="row-desc" id="home-other-desc">Chargement…</span>
                 <div class="chip-list" id="home-addon-chips"></div>
@@ -1314,7 +1328,8 @@ const ADDON_COPY = {
   serena: { tag: 'Navigation LSP', short: 'Serena', desc: 'Navigue et édite par symbole sans charger tout le projet.' },
   'rg-fd': { tag: 'Recherche rapide', short: 'Ripgrep + fd', desc: 'Parcourt le code en ignorant automatiquement les fichiers parasites.' },
   'eco-read-guard': { tag: 'Anti-bruit', short: 'Eco Read Guard', desc: 'Bloque les binaires et limite la taille des lectures de fichiers.' },
-  'flash-agents': { tag: 'Modèle léger', short: 'Sous-agents Flash', desc: 'Délègue l’exploration et les tâches mécaniques sur un modèle léger.' }
+  'flash-agents': { tag: 'Modèle léger', short: 'Sous-agents Flash', desc: 'Délègue l’exploration et les tâches mécaniques sur un modèle léger.' },
+  'persistent-mode': { tag: 'Anti-freeze', short: 'Persistent Mode', desc: 'Libère les tâches terminal bloquées et coupe les boucles infinies.' }
 };
 
 let noteTimer = null;
@@ -1323,6 +1338,7 @@ let statusData = null;
 let addonsSnap = null;
 let activeCat = 'all';
 let acDrawerOpen = false;
+let pmDrawerOpen = false;
 let jobRunning = false;
 let savingConfig = false;
 let pendingThreshold = null;
@@ -1509,7 +1525,7 @@ function renderTechDetails(x) {
     box.appendChild(make('span', 'kv-k', k));
     box.appendChild(make('span', 'kv-v', v));
   };
-  add('Version', `EcoGravity ${x.version || '2.1.1'}`);
+  add('Version', `EcoGravity ${x.version || '2.2.0'}`);
   add('Moniteur', x.online ? 'en ligne' : 'arrêté');
   add('Antigravity', x.connected ? 'connecté' : 'en attente');
   add('Hooks de protection', x.hooksActive ? 'actifs' : 'inactifs');
@@ -1520,6 +1536,11 @@ function renderTechDetails(x) {
   if (rg && (rg.blocked + rg.capped) > 0) {
     add('Eco Read Guard', `${fmt(rg.blocked)} bloquées · ${fmt(rg.capped)} bornées (~${fmtShort(rg.savedTokens)} jetons)`);
   }
+  const pm = x.persistentMode || { enabled: false, stallSeconds: 180 };
+  const ps = x.persistentStats || { tasksUnstuck: 0, loopsBroken: 0, autoContinues: 0 };
+  add('Persistent Mode', pm.enabled
+    ? `actif (${pm.stallSeconds} s) · ${fmt(ps.tasksUnstuck)} déblocages · ${fmt(ps.loopsBroken)} boucles · ${fmt(ps.autoContinues)} reprises`
+    : 'inactif');
   if (x.addonsSummary) add('Score d’optimisation', `${x.addonsSummary.score} / 100`);
 }
 
@@ -1587,6 +1608,13 @@ function renderHome(x) {
   if (!savingConfig) {
     el('home-enabled').checked = c.enabled;
   }
+
+  const pm = x.persistentMode || { enabled: false, stallSeconds: 180, maxRepeats: 3, autoContinue: true };
+  el('home-pm-enabled').checked = Boolean(pm.enabled);
+  const ps = x.persistentStats || { tasksUnstuck: 0, loopsBroken: 0 };
+  el('home-pm-desc').textContent = pm.enabled
+    ? `Actif · délai ${pm.stallSeconds} s, coupure après ${pm.maxRepeats} répétitions${(ps.tasksUnstuck + ps.loopsBroken) > 0 ? ` · ${ps.tasksUnstuck + ps.loopsBroken} blocage(s) évité(s)` : ''}.`
+    : 'Désactivé · active-le pour éviter les tâches gelées et boucles infinies.';
 
   const activeOthers = summary.activeAddons || [];
   el('home-other-desc').textContent = activeOthers.length
@@ -1805,6 +1833,121 @@ function renderPresets() {
   }
 }
 
+function buildPersistentBlock() {
+  const pm = statusData?.persistentMode || addonsSnap?.persistentMode || { enabled: false, stallSeconds: 180, maxRepeats: 3, autoContinue: true };
+  const block = make('div', 'addon-block');
+  block.id = 'addon-persistent-mode';
+
+  const row = make('div', 'addon-row');
+  const info = make('div', 'addon-info');
+  const top = make('div', 'addon-top');
+  top.appendChild(make('span', 'addon-name', 'Persistent Mode'));
+  top.appendChild(make('span', 'badge badge-accent', 'Intégré'));
+  top.appendChild(make('span', 'badge', 'Anti-freeze'));
+  info.appendChild(top);
+  info.appendChild(make('p', 'addon-desc', 'Libère les tâches terminal bloquées et coupe les boucles infinies automatiquement.'));
+  row.appendChild(info);
+
+  const right = make('div', 'addon-right');
+  right.appendChild(make('span', 'state-txt ' + (pm.enabled ? 'is-ok' : 'is-warn'), pm.enabled ? `Actif · ${pm.stallSeconds} s` : 'Désactivé'));
+
+  const swLabel = make('label', 'switch');
+  swLabel.setAttribute('aria-label', 'Activer Persistent Mode');
+  const swInput = document.createElement('input');
+  swInput.type = 'checkbox';
+  swInput.checked = Boolean(pm.enabled);
+  swInput.addEventListener('change', () => updatePersistentConfig({ enabled: swInput.checked }));
+  swLabel.appendChild(swInput);
+  swLabel.appendChild(make('span', 'switch-track'));
+  right.appendChild(swLabel);
+
+  const cfgBtn = make('button', 'btn btn-sm', pmDrawerOpen ? 'Fermer' : 'Configurer');
+  cfgBtn.type = 'button';
+  cfgBtn.addEventListener('click', () => {
+    pmDrawerOpen = !pmDrawerOpen;
+    renderAddonsTab();
+  });
+  right.appendChild(cfgBtn);
+  row.appendChild(right);
+  block.appendChild(row);
+
+  if (pmDrawerOpen) {
+    const drawer = make('div', 'ac-drawer');
+
+    // Délai sans activité
+    const rStall = make('div', 'cap-block');
+    const hStall = make('div', 'cap-head');
+    const cStall = make('div', 'row-copy');
+    cStall.appendChild(make('span', 'row-title', 'Délai avant déblocage terminal'));
+    cStall.appendChild(make('span', 'row-desc', 'Arrête une tâche non-daemon si son journal n’évolue plus pendant ce délai.'));
+    hStall.appendChild(cStall);
+    hStall.appendChild(make('span', 'cap-val', pm.stallSeconds >= 120 && pm.stallSeconds % 60 === 0 ? `${pm.stallSeconds / 60} min` : `${pm.stallSeconds} s`));
+    rStall.appendChild(hStall);
+    const stallBar = make('div', 'cap-presets');
+    for (const [val, lbl] of [[90, '90 s'], [180, '3 min'], [300, '5 min'], [600, '10 min']]) {
+      const b = make('button', 'cap-preset' + (pm.stallSeconds === val ? ' is-active' : ''), lbl);
+      b.type = 'button';
+      b.addEventListener('click', () => updatePersistentConfig({ stallSeconds: val }));
+      stallBar.appendChild(b);
+    }
+    rStall.appendChild(stallBar);
+    drawer.appendChild(rStall);
+
+    // Répétitions max
+    const rRep = make('div', 'cap-block');
+    const hRep = make('div', 'cap-head');
+    const cRep = make('div', 'row-copy');
+    cRep.appendChild(make('span', 'row-title', 'Coupure anti-boucle'));
+    cRep.appendChild(make('span', 'row-desc', 'Nombre d’appels identiques consécutifs avant interruption forcée.'));
+    hRep.appendChild(cRep);
+    hRep.appendChild(make('span', 'cap-val', `${pm.maxRepeats}×`));
+    rRep.appendChild(hRep);
+    const repBar = make('div', 'cap-presets');
+    for (const val of [2, 3, 4]) {
+      const b = make('button', 'cap-preset' + (pm.maxRepeats === val ? ' is-active' : ''), `${val}×`);
+      b.type = 'button';
+      b.addEventListener('click', () => updatePersistentConfig({ maxRepeats: val }));
+      repBar.appendChild(b);
+    }
+    rRep.appendChild(repBar);
+    drawer.appendChild(rRep);
+
+    // Reprise auto
+    const rCont = make('div', 'row');
+    const cCont = make('div', 'row-copy');
+    cCont.appendChild(make('span', 'row-title', 'Reprise automatique'));
+    cCont.appendChild(make('span', 'row-desc', 'Relance l’agent après un arrêt dû à une erreur ou une tâche bloquée.'));
+    rCont.appendChild(cCont);
+    const swCont = make('label', 'switch');
+    const inCont = document.createElement('input');
+    inCont.type = 'checkbox';
+    inCont.checked = Boolean(pm.autoContinue);
+    inCont.addEventListener('change', () => updatePersistentConfig({ autoContinue: inCont.checked }));
+    swCont.appendChild(inCont);
+    swCont.appendChild(make('span', 'switch-track'));
+    rCont.appendChild(swCont);
+    drawer.appendChild(rCont);
+
+    block.appendChild(drawer);
+  }
+
+  return block;
+}
+
+async function updatePersistentConfig(patch) {
+  try {
+    const res = await post('/tools/persistent-config', patch);
+    if (res?.snapshot) addonsSnap = res.snapshot;
+    if (res?.status) statusData = res.status;
+    renderHome(statusData);
+    renderAddonsTab();
+    el('reload-notice').hidden = false;
+    flash('Persistent Mode enregistré', false);
+  } catch (e) {
+    flash(e.message || 'Enregistrement impossible', true);
+  }
+}
+
 function renderAddonsTab() {
   if (!addonsSnap) return;
   el('score-badge').textContent = `Score ${addonsSnap.score} %`;
@@ -1815,9 +1958,10 @@ function renderAddonsTab() {
 
   if (activeCat === 'all' || activeCat === 'native') {
     list.appendChild(buildAutoCompactBlock());
+    list.appendChild(buildPersistentBlock());
   }
 
-  const items = (addonsSnap.addons || []).filter(a => activeCat === 'all' || a.category === activeCat);
+  const items = (addonsSnap.addons || []).filter(a => a.id !== 'persistent-mode' && (activeCat === 'all' || a.category === activeCat));
   for (const a of items) {
     const copy = ADDON_COPY[a.id] || { tag: a.gain, desc: a.desc };
     const block = make('div', 'addon-block');
@@ -1966,6 +2110,23 @@ el('btn-goto-ac').addEventListener('click', () => {
 el('btn-goto-addons').addEventListener('click', () => {
   selectTab('addons');
   loadAddons();
+});
+
+el('home-pm-enabled').addEventListener('change', e => {
+  updatePersistentConfig({ enabled: e.target.checked });
+});
+
+el('btn-goto-pm').addEventListener('click', () => {
+  pmDrawerOpen = true;
+  activeCat = 'all';
+  for (const b of el('cat-filters').querySelectorAll('.filter-btn')) {
+    b.classList.toggle('is-active', b.dataset.cat === 'all');
+  }
+  selectTab('addons');
+  loadAddons().then(() => {
+    const node = el('addon-persistent-mode');
+    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
 });
 
 el('btn-start-monitor').addEventListener('click', async () => {

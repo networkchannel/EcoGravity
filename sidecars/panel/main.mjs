@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
 import {
   getAddonsSnapshot, startInstallJob, startPresetJob, getJob, setupAddon, testAddon,
-  setOutputMode, toggleWatchdogConflict, scanIgnore, applyIgnore, cleanCache, syncWorkflowRule
+  setOutputMode, setPersistentConfig, toggleWatchdogConflict, scanIgnore, applyIgnore, cleanCache, syncWorkflowRule
 } from "./addons.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,6 +22,7 @@ const config = join(root, "settings.json");
 const state = join(root, "status.json");
 const historyFile = join(root, "history.json");
 const guardStatsFile = join(root, "guard-stats.json");
+const persistStatsFile = join(root, "persist-stats.json");
 
 const read = (p, other) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return other; } };
 
@@ -154,6 +155,17 @@ function getEcosystem() {
 let rtkCache = { at: 0, data: { available: false } };
 let rtkPending = false;
 
+function getPersistentStats() {
+  const s = read(persistStatsFile, null);
+  return {
+    tasksUnstuck: Number(s?.tasksUnstuck) || 0,
+    loopsBroken: Number(s?.loopsBroken) || 0,
+    autoContinues: Number(s?.autoContinues) || 0,
+    lastEvent: typeof s?.lastEvent === "string" ? s.lastEvent : "",
+    updatedAt: Number(s?.updatedAt) || 0
+  };
+}
+
 function getReadGuardStats() {
   const s = read(guardStatsFile, null);
   const blocked = Number(s?.blocked) || 0;
@@ -239,6 +251,8 @@ function info() {
     totals,
     rtk: rtkCache.data,
     readGuardStats: getReadGuardStats(),
+    persistentMode: snap.persistentMode,
+    persistentStats: getPersistentStats(),
     addonsSummary: {
       score: snap.score,
       configuredCount: snap.configuredCount,
@@ -307,6 +321,11 @@ app.api("/tools/output-mode", (x) => {
   setOutputMode(String(x?.mode || "off"));
   const cfg = read(config, null);
   return getAddonsSnapshot(check(cfg) ? cfg.enabled : true);
+});
+app.api("/tools/persistent-config", (x) => {
+  setPersistentConfig(x || {});
+  const cfg = read(config, null);
+  return { snapshot: getAddonsSnapshot(check(cfg) ? cfg.enabled : true), status: info() };
 });
 app.api("/tools/watchdog-fix", (x) => {
   toggleWatchdogConflict(Boolean(x?.disable));
