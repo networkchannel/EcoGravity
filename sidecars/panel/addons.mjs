@@ -31,6 +31,7 @@ const QO_AGENTS = join(QO_DIR, "agents");
 const QO_SCRIPTS = join(QO_DIR, "scripts");
 
 const CMD_OUT_DIR = join(HOME, ".gemini", "antigravity", "cache", "cmd_out");
+const MEMORY_DIR = join(ROOT, "memory");
 
 mkdirSync(ROOT, { recursive: true });
 
@@ -60,7 +61,10 @@ function readAddonsCfg() {
       stallSeconds: Math.max(60, Math.min(900, Math.round(Number(d?.persistentMode?.stallSeconds) || 180))),
       maxRepeats: Math.max(2, Math.min(6, Math.round(Number(d?.persistentMode?.maxRepeats) || 3))),
       autoContinue: d?.persistentMode?.autoContinue !== false
-    }
+    },
+    autoVerify: { enabled: Boolean(d?.autoVerify?.enabled) },
+    smartContext: { enabled: Boolean(d?.smartContext?.enabled) },
+    projectMemory: { enabled: Boolean(d?.projectMemory?.enabled) }
   };
 }
 
@@ -278,6 +282,30 @@ export const ADDON_CATALOG = [
     category: "native",
     gain: "Anti-freeze",
     desc: "Empêche les commandes terminal gelées et les boucles infinies, avec reprise automatique."
+  },
+  {
+    id: "auto-verify",
+    name: "Auto-Verify",
+    repo: "EcoGravity natif",
+    category: "native",
+    gain: "Zéro erreur",
+    desc: "Vérifie la syntaxe après édition (JSON, JS, Python, PS1, HTML) sans exécuter le code."
+  },
+  {
+    id: "smart-context",
+    name: "Smart Context",
+    repo: "EcoGravity natif",
+    category: "native",
+    gain: "Orientation −70 %",
+    desc: "Injecte un mini-brief (stack, arborescence, Git, mémoire) de ~400 jetons au démarrage."
+  },
+  {
+    id: "project-memory",
+    name: "Project Memory",
+    repo: "EcoGravity natif",
+    category: "native",
+    gain: "Mémoire locale",
+    desc: "Mémorise les corrections de commandes par projet (filtrage anti-secrets)."
   }
 ];
 
@@ -287,8 +315,8 @@ export const INSTALL_PRESETS = [
     name: "Essentiel",
     badge: "Léger",
     desc: "Impact immédiat sans alourdir le prompt avec des serveurs MCP.",
-    items: ["AutoCompact", "Persistent Mode", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
-    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode"],
+    items: ["AutoCompact", "Persistent Mode", "Auto-Verify", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
+    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -298,8 +326,8 @@ export const INSTALL_PRESETS = [
     name: "Développeur",
     badge: "Recommandé",
     desc: "Équilibre optimal pour coder au quotidien : terminal, logs, AST et sous-agents Flash.",
-    items: ["Tout Essentiel", "Context Mode", "jCodeMunch", "Sous-agents Flash"],
-    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "context-mode", "jcodemunch", "flash-agents"],
+    items: ["Tout Essentiel", "Smart Context", "Project Memory", "Context Mode", "jCodeMunch", "Sous-agents Flash"],
+    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -310,7 +338,7 @@ export const INSTALL_PRESETS = [
     badge: "Avancé",
     desc: "Ajoute la navigation LSP et la vue dépôt compressée pour les très gros projets.",
     items: ["Tout Développeur", "Repomix MCP", "Serena MCP"],
-    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "context-mode", "jcodemunch", "flash-agents", "repomix", "serena"],
+    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents", "repomix", "serena"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -441,9 +469,73 @@ function detectAddonState(def, cfg) {
         conflict: false
       };
     }
+    case "auto-verify": {
+      const en = Boolean(cfg.autoVerify?.enabled);
+      return {
+        installed: true,
+        configured: en,
+        managedBy: en ? "ecogravity" : null,
+        binaryPath: join(PLUGIN_DIR, "scripts", "eco-auto-verify.mjs"),
+        canConfigure: true,
+        canTest: true,
+        conflict: false
+      };
+    }
+    case "smart-context": {
+      const en = Boolean(cfg.smartContext?.enabled);
+      return {
+        installed: true,
+        configured: en,
+        managedBy: en ? "ecogravity" : null,
+        binaryPath: join(PLUGIN_DIR, "scripts", "eco-smart-context.mjs"),
+        canConfigure: true,
+        canTest: true,
+        conflict: false
+      };
+    }
+    case "project-memory": {
+      const en = Boolean(cfg.projectMemory?.enabled);
+      return {
+        installed: true,
+        configured: en,
+        managedBy: en ? "ecogravity" : null,
+        binaryPath: join(PLUGIN_DIR, "scripts", "eco-memory.mjs"),
+        canConfigure: true,
+        canTest: true,
+        conflict: false
+      };
+    }
     default:
       return { installed: false, configured: false, managedBy: null, binaryPath: "", canConfigure: false, canTest: false, conflict: false };
   }
+}
+
+export function getMemoryStats() {
+  let projects = 0;
+  let lessons = 0;
+  try {
+    for (const entry of readdirSync(MEMORY_DIR, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+      projects += 1;
+      const data = readJson(join(MEMORY_DIR, entry.name), null);
+      if (Array.isArray(data?.lessons)) lessons += data.lessons.length;
+    }
+  } catch { }
+  return { projects, lessons };
+}
+
+export function clearMemory() {
+  let removed = 0;
+  try {
+    for (const entry of readdirSync(MEMORY_DIR, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+      try {
+        unlinkSync(join(MEMORY_DIR, entry.name));
+        removed += 1;
+      } catch { }
+    }
+  } catch { }
+  return { removed, memory: getMemoryStats() };
 }
 
 export function getCacheStats() {
@@ -624,6 +716,27 @@ export function setupAddon(id, enabled) {
       reloadRequired = true;
       break;
     }
+    case "auto-verify": {
+      cfg.autoVerify.enabled = Boolean(enabled);
+      saveAddonsCfg(cfg);
+      setPluginHookEnabled("eco-auto-verify", Boolean(enabled));
+      reloadRequired = true;
+      break;
+    }
+    case "smart-context": {
+      cfg.smartContext.enabled = Boolean(enabled);
+      saveAddonsCfg(cfg);
+      setPluginHookEnabled("eco-smart-context", Boolean(enabled));
+      reloadRequired = true;
+      break;
+    }
+    case "project-memory": {
+      cfg.projectMemory.enabled = Boolean(enabled);
+      saveAddonsCfg(cfg);
+      setPluginHookEnabled("eco-memory", Boolean(enabled));
+      reloadRequired = true;
+      break;
+    }
     default:
       throw new Error("Configuration manuelle non nécessaire pour cet add-on.");
   }
@@ -688,6 +801,15 @@ export function syncWorkflowRule() {
   }
   if (active.has("persistent-mode")) {
     lines.push("- **Persistent Mode** : éviter les commandes interactives bloquantes ; en cas de boucle ou de tâche figée, changer d'approche immédiatement.");
+  }
+  if (active.has("auto-verify")) {
+    lines.push("- **Auto-Verify** : les erreurs de syntaxe post-édition sont signalées automatiquement ; les corriger immédiatement.");
+  }
+  if (active.has("smart-context")) {
+    lines.push("- **Smart Context** : s'appuyer sur le brief initial (stack, arborescence, Git) avant de multiplier les lectures d'orientation.");
+  }
+  if (active.has("project-memory")) {
+    lines.push("- **Project Memory** : réutiliser les corrections mémorisées pour éviter de répéter les mêmes échecs.");
   }
   if (lines.length === 0) {
     if (existsSync(PLUGIN_WORKFLOW_RULE)) {
@@ -758,6 +880,19 @@ export async function testAddon(id) {
     case "persistent-mode": {
       const p = join(PLUGIN_DIR, "scripts", "eco-persistent-guard.mjs");
       return existsSync(p) ? { ok: true, output: `Watchdog prêt : ${p}` } : { ok: false, output: "Script manquant." };
+    }
+    case "auto-verify": {
+      const p = join(PLUGIN_DIR, "scripts", "eco-auto-verify.mjs");
+      return existsSync(p) ? { ok: true, output: `Vérificateur prêt : ${p}` } : { ok: false, output: "Script manquant." };
+    }
+    case "smart-context": {
+      const p = join(PLUGIN_DIR, "scripts", "eco-smart-context.mjs");
+      return existsSync(p) ? { ok: true, output: `Brief session prêt : ${p}` } : { ok: false, output: "Script manquant." };
+    }
+    case "project-memory": {
+      const p = join(PLUGIN_DIR, "scripts", "eco-memory.mjs");
+      const m = getMemoryStats();
+      return existsSync(p) ? { ok: true, output: `${m.lessons} leçon(s) sur ${m.projects} projet(s).` } : { ok: false, output: "Script manquant." };
     }
     default:
       return { ok: false, output: "Test indisponible." };
@@ -1250,6 +1385,7 @@ export function getAddonsSnapshot(autoCompactEnabled = true) {
     persistentMode: cfg.persistentMode,
     watchdogConflict,
     cache: getCacheStats(),
+    memoryStats: getMemoryStats(),
     reloadHint: "Après activation ou désactivation d'un outil, recharge Antigravity pour l'appliquer."
   };
 }

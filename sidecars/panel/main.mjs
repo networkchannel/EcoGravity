@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
 import {
   getAddonsSnapshot, startInstallJob, startPresetJob, getJob, setupAddon, testAddon,
-  setOutputMode, setPersistentConfig, toggleWatchdogConflict, scanIgnore, applyIgnore, cleanCache, syncWorkflowRule
+  setOutputMode, setPersistentConfig, toggleWatchdogConflict, scanIgnore, applyIgnore,
+  cleanCache, getMemoryStats, clearMemory, syncWorkflowRule
 } from "./addons.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,7 @@ const state = join(root, "status.json");
 const historyFile = join(root, "history.json");
 const guardStatsFile = join(root, "guard-stats.json");
 const persistStatsFile = join(root, "persist-stats.json");
+const intelStatsFile = join(root, "intel-stats.json");
 
 const read = (p, other) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return other; } };
 
@@ -155,6 +157,16 @@ function getEcosystem() {
 let rtkCache = { at: 0, data: { available: false } };
 let rtkPending = false;
 
+function getIntelStats() {
+  const s = read(intelStatsFile, null);
+  return {
+    verifyCatches: Number(s?.verifyCatches) || 0,
+    contextBriefs: Number(s?.contextBriefs) || 0,
+    lessonsLearned: Number(s?.lessonsLearned) || 0,
+    updatedAt: Number(s?.updatedAt) || 0
+  };
+}
+
 function getPersistentStats() {
   const s = read(persistStatsFile, null);
   return {
@@ -253,6 +265,8 @@ function info() {
     readGuardStats: getReadGuardStats(),
     persistentMode: snap.persistentMode,
     persistentStats: getPersistentStats(),
+    intelStats: getIntelStats(),
+    memoryStats: getMemoryStats(),
     addonsSummary: {
       score: snap.score,
       configuredCount: snap.configuredCount,
@@ -335,6 +349,7 @@ app.api("/tools/watchdog-fix", (x) => {
 app.api("/tools/ignore-scan", (x) => scanIgnore(String(x?.dir || "")));
 app.api("/tools/ignore-apply", (x) => applyIgnore(String(x?.dir || "")));
 app.api("/tools/clean-cache", () => cleanCache());
+app.api("/tools/clear-memory", () => clearMemory());
 syncWorkflowRule();
 refreshRtk(true);
 await app.run();

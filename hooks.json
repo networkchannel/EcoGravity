@@ -40,5 +40,29 @@
     ],
     "PreInvocation": [{"type":"command","command":"node ./scripts/eco-persistent-guard.mjs","timeout":5}],
     "Stop": [{"type":"command","command":"node ./scripts/eco-persistent-guard.mjs","timeout":5}]
+  },
+  "eco-auto-verify": {
+    "enabled": false,
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [{"type":"command","command":"node ./scripts/eco-auto-verify.mjs","timeout":5}]
+      }
+    ],
+    "PreInvocation": [{"type":"command","command":"node ./scripts/eco-auto-verify.mjs","timeout":3}]
+  },
+  "eco-smart-context": {
+    "enabled": false,
+    "SessionStart": [{"type":"command","command":"node ./scripts/eco-smart-context.mjs","timeout":5}]
+  },
+  "eco-memory": {
+    "enabled": false,
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [{"type":"command","command":"node ./scripts/eco-memory.mjs","timeout":4}]
+      }
+    ],
+    "PreInvocation": [{"type":"command","command":"node ./scripts/eco-memory.mjs","timeout":3}]
   }
 }

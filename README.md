@@ -6,6 +6,9 @@ Suite modulaire d’économie de quota pour **Antigravity** (Windows x64).
 
 - **AutoCompact** : compresse automatiquement la conversation avant le plafond de contexte, sans interrompre la tâche en cours, avec bannière discrète dans le fil.
 - **Persistent Mode** : watchdog anti-freeze et anti-boucle (détection des tâches terminal bloquées sans écriture de log, injection automatique de `NotificationTimeoutSeconds` et drapeaux non interactifs, coupure des boucles d'appels identiques/ping-pong et reprise automatique après interruption).
+- **Auto-Verify** : vérifie la syntaxe des fichiers modifiés (`.json`, `.js`/`.mjs`/`.cjs`, `.py`, `.ps1`, `.html`) sans exécuter le code ; 0 jeton si valide, retour immédiat si erreur.
+- **Smart Context** : injecte au démarrage de session un brief compact (stack, arborescence, branche Git, leçons mémoire) plafonné à ~400 jetons.
+- **Project Memory** : mémorise passivement en local les corrections de commandes par projet (filtrage strict anti-secrets) pour éviter de répéter les mêmes erreurs.
 - **Packs d’add-ons en 1 clic** (depuis l’onglet **Add-ons**) :
   - **Essentiel** : AutoCompact, RTK, Eco Read Guard, Ripgrep + fd, style Concis.
   - **Développeur** : tout Essentiel + Context Mode MCP, jCodeMunch MCP, sous-agents Flash.

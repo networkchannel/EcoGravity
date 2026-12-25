@@ -109,6 +109,25 @@ record Settings(int threshold=50, bool enabled=true, bool notify=true)
                     if (now - File.GetLastWriteTimeUtc(file) > tmpLimit) TryDelete(file);
                 } catch { }
             }
+            foreach (var file in Directory.EnumerateFiles(GuardDir, "verify-*.json")) {
+                try {
+                    if (now - File.GetLastWriteTimeUtc(file) > tmpLimit) TryDelete(file);
+                } catch { }
+            }
+            foreach (var file in Directory.EnumerateFiles(GuardDir, "mem-last-*.json")) {
+                try {
+                    if (now - File.GetLastWriteTimeUtc(file) > tmpLimit) TryDelete(file);
+                } catch { }
+            }
+            var memDir = Path.Combine(Program.Folder, "memory");
+            if (Directory.Exists(memDir)) {
+                var memLimit = TimeSpan.FromDays(60);
+                foreach (var file in Directory.EnumerateFiles(memDir, "*.json")) {
+                    try {
+                        if (now - File.GetLastWriteTimeUtc(file) > memLimit) TryDelete(file);
+                    } catch { }
+                }
+            }
             foreach (var file in Directory.EnumerateFiles(GuardDir, "*.tmp")) {
                 try {
                     if (now - File.GetLastWriteTimeUtc(file) > tmpLimit) TryDelete(file);

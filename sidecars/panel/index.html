@@ -1285,6 +1285,20 @@ button, input { font: inherit; color: inherit; }
           <div class="card">
             <div class="row">
               <div class="row-copy">
+                <span class="row-title">Mémoire des projets</span>
+                <span class="row-desc" id="memory-summary">Chargement…</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn" id="btn-clear-memory">Effacer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="card">
+            <div class="row">
+              <div class="row-copy">
                 <span class="row-title">Journaux temporaires</span>
                 <span class="row-desc" id="cache-summary">Chargement…</span>
               </div>
@@ -1329,7 +1343,10 @@ const ADDON_COPY = {
   'rg-fd': { tag: 'Recherche rapide', short: 'Ripgrep + fd', desc: 'Parcourt le code en ignorant automatiquement les fichiers parasites.' },
   'eco-read-guard': { tag: 'Anti-bruit', short: 'Eco Read Guard', desc: 'Bloque les binaires et limite la taille des lectures de fichiers.' },
   'flash-agents': { tag: 'Modèle léger', short: 'Sous-agents Flash', desc: 'Délègue l’exploration et les tâches mécaniques sur un modèle léger.' },
-  'persistent-mode': { tag: 'Anti-freeze', short: 'Persistent Mode', desc: 'Libère les tâches terminal bloquées et coupe les boucles infinies.' }
+  'persistent-mode': { tag: 'Anti-freeze', short: 'Persistent Mode', desc: 'Libère les tâches terminal bloquées et coupe les boucles infinies.' },
+  'auto-verify': { tag: 'Zéro erreur', short: 'Auto-Verify', desc: 'Vérifie la syntaxe après édition sans exécuter le code.' },
+  'smart-context': { tag: 'Orientation −70 %', short: 'Smart Context', desc: 'Injecte un mini-brief (stack, arborescence, Git) de ~400 jetons.' },
+  'project-memory': { tag: 'Mémoire locale', short: 'Project Memory', desc: 'Mémorise les corrections de commandes par projet (anti-secrets).' }
 };
 
 let noteTimer = null;
@@ -1525,7 +1542,7 @@ function renderTechDetails(x) {
     box.appendChild(make('span', 'kv-k', k));
     box.appendChild(make('span', 'kv-v', v));
   };
-  add('Version', `EcoGravity ${x.version || '2.2.0'}`);
+  add('Version', `EcoGravity ${x.version || '2.3.0'}`);
   add('Moniteur', x.online ? 'en ligne' : 'arrêté');
   add('Antigravity', x.connected ? 'connecté' : 'en attente');
   add('Hooks de protection', x.hooksActive ? 'actifs' : 'inactifs');
@@ -1541,6 +1558,10 @@ function renderTechDetails(x) {
   add('Persistent Mode', pm.enabled
     ? `actif (${pm.stallSeconds} s) · ${fmt(ps.tasksUnstuck)} déblocages · ${fmt(ps.loopsBroken)} boucles · ${fmt(ps.autoContinues)} reprises`
     : 'inactif');
+  const intel = x.intelStats || { verifyCatches: 0, contextBriefs: 0, lessonsLearned: 0 };
+  if (intel.verifyCatches + intel.contextBriefs + intel.lessonsLearned > 0) {
+    add('Modules intelligents', `${fmt(intel.verifyCatches)} erreurs évitées · ${fmt(intel.contextBriefs)} briefs · ${fmt(intel.lessonsLearned)} leçons`);
+  }
   if (x.addonsSummary) add('Score d’optimisation', `${x.addonsSummary.score} / 100`);
 }
 
@@ -2062,6 +2083,12 @@ function renderToolsTab() {
     btn.classList.toggle('is-active', btn.dataset.mode === mode);
   }
 
+  const mem = addonsSnap.memoryStats || { projects: 0, lessons: 0 };
+  el('memory-summary').textContent = mem.lessons > 0
+    ? `${fmt(mem.lessons)} leçon${mem.lessons > 1 ? 's' : ''} sur ${fmt(mem.projects)} projet${mem.projects > 1 ? 's' : ''}.`
+    : 'Aucune leçon mémorisée pour l’instant.';
+  el('btn-clear-memory').disabled = mem.lessons === 0 && mem.projects === 0;
+
   const cache = addonsSnap.cache || { files: 0, bytes: 0 };
   el('cache-summary').textContent = cache.files > 0
     ? `${fmtBytes(cache.bytes)} de journaux temporaires prêts à être nettoyés.`
@@ -2214,6 +2241,17 @@ el('btn-apply-ignore').addEventListener('click', async () => {
   } catch (err) {
     out.textContent = err.message || 'Impossible de mettre à jour .antigravityignore.';
     out.hidden = false;
+  }
+});
+
+el('btn-clear-memory').addEventListener('click', async () => {
+  try {
+    const r = await post('/tools/clear-memory');
+    if (addonsSnap) addonsSnap.memoryStats = r.memory;
+    renderToolsTab();
+    flash(r.removed > 0 ? 'Mémoire des projets effacée' : 'Aucune mémoire à effacer', false);
+  } catch (err) {
+    flash(err.message || 'Impossible d’effacer la mémoire', true);
   }
 });
 
