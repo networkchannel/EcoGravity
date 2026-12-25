@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 namespace AutoCompact;
-record Settings(int threshold=55, bool enabled=true, bool notify=true)
+record Settings(int threshold=50, bool enabled=true, bool notify=true)
 {
     internal static string FileName=>Path.Combine(Program.Folder,"settings.json");
     internal static readonly string GuardDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".gemini","autocompact");
@@ -32,6 +32,25 @@ record Settings(int threshold=55, bool enabled=true, bool notify=true)
         TryDelete(Path.Combine(Program.Folder,id.ToLowerInvariant()+".notice"));
     }
     static void TryDelete(string file) { try { File.Delete(file); } catch { } }
+    internal static void PruneGuardFiles(int maxAgeDays = 30)
+    {
+        try {
+            if (!Directory.Exists(GuardDir)) return;
+            var now = DateTime.UtcNow;
+            var stateLimit = TimeSpan.FromDays(Math.Max(1, maxAgeDays));
+            var tmpLimit = TimeSpan.FromDays(1);
+            foreach (var file in Directory.EnumerateFiles(GuardDir, "state-*.json")) {
+                try {
+                    if (now - File.GetLastWriteTimeUtc(file) > stateLimit) TryDelete(file);
+                } catch { }
+            }
+            foreach (var file in Directory.EnumerateFiles(GuardDir, "*.tmp")) {
+                try {
+                    if (now - File.GetLastWriteTimeUtc(file) > tmpLimit) TryDelete(file);
+                } catch { }
+            }
+        } catch { }
+    }
     static bool TryReadPending(string file,out string prompt)
     {
         prompt="";

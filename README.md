@@ -10,7 +10,7 @@ Suite modulaire d’économie de quota pour **Antigravity** (Windows x64).
   - **Développeur** : tout Essentiel + Context Mode MCP, jCodeMunch MCP, sous-agents Flash.
   - **Complet** : tout Développeur + Repomix MCP, Serena MCP (dashboard navigateur désactivé par défaut).
 - **Outils** : style de réponse (`Normal` / `Concis` / `Ultra-court`), générateur `.antigravityignore` et nettoyage du cache temporaire.
-- **Launcher Windows (`AutoCompact.exe`)** : moniteur léger en lecture seule (démarrage avec Windows et vérification des mises à jour GitHub). Tous les réglages EcoGravity se font directement dans Antigravity.
+- **Launcher Windows (`AutoCompact.exe`)** : moniteur léger en lecture seule (démarrage avec Windows et vérification des mises à jour GitHub, compatible dépôt privé via `gh`). Tous les réglages EcoGravity se font directement dans Antigravity.
 
 ## Prérequis
 
@@ -29,11 +29,19 @@ cd EcoGravity
 
 Recharge ensuite Antigravity. Le script installe le plugin dans `%USERPROFILE%\.gemini\config\plugins\autocompact` sans écraser tes fichiers locaux (`mcp_config.json`, `rules/`, `agents/`), puis lance `AutoCompact.exe --tray`.
 
-## Recompiler le launcher
+## Recompiler ou mettre à jour
 
 ```powershell
+# Récupérer la dernière version GitHub et réinstaller sans écraser mcp_config.json / rules/ / agents/
+.\install.ps1 -Update
+
+# Recompiler le launcher Windows
 .\install.ps1 -Build
 ```
+
+## CI/CD
+
+Chaque push de tag `v*` déclenche `.github/workflows/release.yml` (runner `windows-latest`, .NET 8) qui vérifie la syntaxe JS, compile `AutoCompact.exe` et publie la release GitHub automatiquement.
 
 ## Structure du dépôt
 

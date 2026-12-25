@@ -4,7 +4,7 @@ record Pending(Meter Before, DateTimeOffset Sent);
 
 sealed class Watcher : IDisposable
 {
-    internal int Threshold=55;
+    internal int Threshold=50;
     internal bool Paused;
     internal bool Stopping;
     internal DateTimeOffset Start=DateTimeOffset.UtcNow;
@@ -13,6 +13,8 @@ sealed class Watcher : IDisposable
     readonly HashSet<string> attempted=new();
     readonly Dictionary<string,(DateTimeOffset Stamp,Meter Meter)> cache=new();
     readonly Dictionary<string,(long Used,long Max)> tokens=new();
+    readonly Dictionary<string,DateTimeOffset> tokenSeen=new();
+    DateTimeOffset lastPrune=DateTimeOffset.MinValue;
     internal bool Active { get; private set; }
     internal Action<string> Report = _=>{};
     internal Action<ThreadInfo?,Meter?> Display = (_,_)=>{};
@@ -23,6 +25,30 @@ sealed class Watcher : IDisposable
         (cooldown.TryGetValue(m.Id,out var t) && DateTimeOffset.UtcNow < t);
 
     void PublishTokens() { try { Settings.WriteTokens(tokens); } catch { } }
+    void RecordTokens(string id, long used, long max) { tokens[id]=(used,max); tokenSeen[id]=DateTimeOffset.UtcNow; }
+    void PruneMemory(IReadOnlyCollection<string> activeIds)
+    {
+        var now=DateTimeOffset.UtcNow;
+        if (now - lastPrune < TimeSpan.FromHours(6)) return;
+        lastPrune=now;
+        Settings.PruneGuardFiles(30);
+        foreach (var id in cooldown.Where(kv => kv.Value < now).Select(kv => kv.Key).ToArray())
+            cooldown.Remove(id);
+        if (attempted.Count > 200) attempted.Clear();
+        if (tokens.Count > 40) {
+            var keep=new HashSet<string>(pending.Keys);
+            foreach (var id in activeIds) keep.Add(id);
+            var toRemove=tokens.Keys
+                .Where(id => !keep.Contains(id))
+                .OrderByDescending(id => tokenSeen.TryGetValue(id, out var ts) ? ts : DateTimeOffset.MinValue)
+                .Skip(Math.Max(0, 40 - keep.Count))
+                .ToArray();
+            foreach (var id in toRemove) {
+                tokens.Remove(id);
+                tokenSeen.Remove(id);
+            }
+        }
+    }
 
     internal async Task<bool> Send(Meter before,bool manual)
     {
@@ -67,7 +93,7 @@ sealed class Watcher : IDisposable
                 pending.Remove(id);
                 cache.Remove(id);
                 Settings.Unmark(id);
-                if (m.Valid) { tokens[id]=(m.Used,m.Max); PublishTokens(); }
+                if (m.Valid) { RecordTokens(id,m.Used,m.Max); PublishTokens(); }
                 Report(m.Valid ? $"Résumé confirmé   ·   {p.Before.Used:N0} → {m.Used:N0} jetons"
                                  : "Résumé confirmé dans Antigravity.");
             } else if (m.Idle && m.Steps>p.Before.Steps && elapsed.TotalSeconds>20) {
@@ -99,7 +125,7 @@ sealed class Watcher : IDisposable
                     try {
                         if ((await Client.Read(id))?.State!="RUN_STATE_IDLE") continue;
                         var m=await Client.Measure(id);
-                        if (m.Valid) { tokens[id]=(m.Used,m.Max); measured=true; }
+                        if (m.Valid) { RecordTokens(id,m.Used,m.Max); measured=true; }
                         if (m.Checkpoint) { Settings.ConsumePending(id); continue; }   // déjà compacté : pending obsolète
                         if (!m.Idle) continue;                             // fil pas encore au repos : on réessaiera
                         var prompt=Settings.ConsumePending(id);            // supprimé avant l'envoi réseau
@@ -144,7 +170,7 @@ sealed class Watcher : IDisposable
                     if (first) Display(t,null);
                     continue;
                 }
-                if (m.Valid) { tokens[t.Id]=(m.Used,m.Max); measured=true; }
+                if (m.Valid) { RecordTokens(t.Id,m.Used,m.Max); measured=true; }
                 if (first) Display(t,m);
                 if (!Paused && t.State=="RUN_STATE_IDLE" && !Locked(m) &&
                     Policy.Eligible(m,Threshold,Start,DateTimeOffset.UtcNow)) {
@@ -152,6 +178,7 @@ sealed class Watcher : IDisposable
                 }
             }
             if (measured) PublishTokens();
+            PruneMemory(list.Select(t => t.Id).ToArray());
             if (cache.Count>50) cache.Clear();
         } catch {
             Client?.Dispose(); Client=null;

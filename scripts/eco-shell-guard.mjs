@@ -5,7 +5,11 @@
 
 import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ECO_CAP_PS1 = resolve(HERE, "eco-cap.ps1");
 
 const SAFE_COMMANDS = new Set([
   "git", "cargo", "rg", "gh", "glab", "npm", "pnpm", "yarn", "npx",
@@ -14,10 +18,19 @@ const SAFE_COMMANDS = new Set([
   "dotnet", "mvn", "gradle", "psql", "prisma"
 ]);
 
+const VERBOSE_PS_COMMANDS = new Set([
+  "get-childitem", "gci", "dir", "select-string", "sls",
+  "get-content", "gc", "type", "get-process", "get-service",
+  "netstat", "tasklist", "ipconfig", "systeminfo",
+  "dotnet", "npm", "npx", "pytest", "node", "python", "cargo", "go", "git"
+]);
+
 const FORBIDDEN_SUB = new Set([
   "ls", "wc", "find", "head", "tail", "cat", "read", "echo", "dir",
   "diff", "grep", "tree", "wget"
 ]);
+
+const GIT_READ_SUB = new Set(["status", "log", "diff", "show", "branch", "tag", "blame", "grep", "ls-files", "rev-parse"]);
 
 function allow(overwriteCmd) {
   const out = { decision: "allow" };
@@ -37,20 +50,37 @@ function isEnabled() {
 }
 
 function findRtk() {
-  const local = join(homedir(), ".local", "bin", "rtk.exe");
-  if (existsSync(local)) return local;
-  const winget = join(homedir(), "AppData", "Local", "Microsoft", "WinGet", "Links", "rtk.exe");
-  if (existsSync(winget)) return winget;
   const pathEnv = process.env.PATH || "";
   for (const dir of pathEnv.split(";")) {
     if (!dir) continue;
     const candidate = join(dir.trim(), "rtk.exe");
-    if (existsSync(candidate)) return candidate;
+    if (existsSync(candidate)) return { path: candidate, inPath: true };
   }
+  const local = join(homedir(), ".local", "bin", "rtk.exe");
+  if (existsSync(local)) return { path: local, inPath: false };
+  const winget = join(homedir(), "AppData", "Local", "Microsoft", "WinGet", "Links", "rtk.exe");
+  if (existsSync(winget)) return { path: winget, inPath: false };
   return null;
 }
 
-function rewriteSegment(seg, hasRtk) {
+function hasQuotaOptimizerShellHook() {
+  const qoDir = join(homedir(), ".gemini", "config", "plugins", "quota-optimizer");
+  const script = join(qoDir, "scripts", "rtk_rewrite_hook.py");
+  if (!existsSync(script)) return false;
+  try {
+    const hooks = JSON.parse(readFileSync(join(qoDir, "hooks.json"), "utf8"));
+    for (const [key, entry] of Object.entries(hooks || {})) {
+      if (/rtk/i.test(key) || JSON.stringify(entry).includes("rtk_rewrite_hook")) {
+        return entry?.enabled !== false;
+      }
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function rewriteSegment(seg, rtkInfo) {
   const trimmed = seg.trim();
   if (!trimmed) return seg;
   if (/[|<>]|\$\(|`/.test(trimmed)) return seg;
@@ -64,7 +94,7 @@ function rewriteSegment(seg, hasRtk) {
     return next;
   }
 
-  if (!hasRtk) return seg;
+  if (!rtkInfo) return seg;
   const parts = trimmed.split(/\s+/);
   const cmd = parts[0].toLowerCase().replace(/\.exe$/, "");
   const sub = (parts[1] || "").toLowerCase();
@@ -72,7 +102,22 @@ function rewriteSegment(seg, hasRtk) {
   if (cmd === "git" && ["commit", "push", "pull", "rebase", "merge", "checkout", "switch", "reset", "add", "rm"].includes(sub)) {
     return seg;
   }
-  return `rtk ${trimmed}`;
+  const prefix = rtkInfo.inPath ? "rtk" : `& '${rtkInfo.path.replace(/'/g, "''")}'`;
+  return `${prefix} ${trimmed}`;
+}
+
+function shouldWrapWithEcoCap(cmd) {
+  if (!existsSync(ECO_CAP_PS1)) return false;
+  const trimmed = cmd.trim();
+  if (!trimmed || /[;|<>=`]|\$\(|eco-cap\.ps1/i.test(trimmed)) return false;
+  const parts = trimmed.split(/\s+/);
+  const first = parts[0].toLowerCase().replace(/\.exe$/, "");
+  if (!VERBOSE_PS_COMMANDS.has(first)) return false;
+  if (first === "git") {
+    const sub = (parts[1] || "").toLowerCase();
+    return GIT_READ_SUB.has(sub);
+  }
+  return true;
 }
 
 try {
@@ -86,17 +131,22 @@ try {
     allow();
   }
 
-  const hasRtk = Boolean(findRtk());
+  const rtkInfo = findRtk();
   const segments = cmd.split(/(\s*;\s*)/);
   let changed = false;
   for (let i = 0; i < segments.length; i += 2) {
-    const next = rewriteSegment(segments[i], hasRtk);
+    const next = rewriteSegment(segments[i], rtkInfo);
     if (next !== segments[i]) {
       segments[i] = next;
       changed = true;
     }
   }
   if (changed) allow(segments.join(""));
+
+  if (!hasQuotaOptimizerShellHook() && shouldWrapWithEcoCap(cmd)) {
+    const escapedCap = ECO_CAP_PS1.replace(/'/g, "''");
+    allow(`(${cmd.trim()}) 2>&1 | & '${escapedCap}'`);
+  }
   allow();
 } catch {
   allow();

@@ -391,7 +391,7 @@ sealed class PanelWindow : Form
     static string ReadAppVersion()
     {
         var v = Assembly.GetExecutingAssembly().GetName().Version;
-        if (v == null) return "2.0.0";
+        if (v == null) return "2.1.0";
         return $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
     }
 
@@ -434,7 +434,9 @@ sealed class PanelWindow : Form
             if (s.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
                 s = s["https://github.com/".Length..];
             var parts = s.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            return parts.Length == 2 ? $"{parts[0]}/{parts[1]}" : null;
+            if (parts.Length != 2) return null;
+            var slug = $"{parts[0]}/{parts[1]}";
+            return System.Text.RegularExpressions.Regex.IsMatch(slug, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$") ? slug : null;
         }
         catch { return null; }
     }
@@ -642,12 +644,28 @@ sealed class PanelWindow : Form
             req.Headers.UserAgent.ParseAdd($"EcoGravity/{appVersion}");
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var res = await Http.SendAsync(req);
-            if (!res.IsSuccessStatusCode)
+            string? jsonBody = null;
+            if (res.IsSuccessStatusCode)
+            {
+                jsonBody = await res.Content.ReadAsStringAsync();
+            }
+            else if ((int)res.StatusCode is 401 or 403 or 404)
+            {
+                jsonBody = await TryFetchLatestReleaseViaGhAsync(repo);
+                if (jsonBody == null)
+                {
+                    updateStatus.Text = (int)res.StatusCode == 404
+                        ? "Dépôt privé · connecte gh ou vérifie GitHub."
+                        : $"Vérification impossible (HTTP {(int)res.StatusCode}).";
+                    return;
+                }
+            }
+            else
             {
                 updateStatus.Text = $"Vérification impossible (HTTP {(int)res.StatusCode}).";
                 return;
             }
-            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+            using var doc = JsonDocument.Parse(jsonBody);
             var tag = doc.RootElement.TryGetProperty("tag_name", out var tp) ? (tp.GetString() ?? "").TrimStart('v', 'V') : "";
             var htmlUrl = doc.RootElement.TryGetProperty("html_url", out var hp) ? hp.GetString() : null;
             if (Version.TryParse(NormalizeVersion(tag), out var remote) &&
@@ -676,6 +694,58 @@ sealed class PanelWindow : Form
         {
             checkingUpdate = false;
             if (!exit) updateBtn.Enabled = true;
+        }
+    }
+
+    static string? FindGhExecutable()
+    {
+        var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var dir in pathEnv.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(dir.Trim(), "gh.exe");
+            if (File.Exists(candidate)) return candidate;
+        }
+        var pf = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GitHub CLI", "gh.exe");
+        return File.Exists(pf) ? pf : null;
+    }
+
+    static async Task<string?> TryFetchLatestReleaseViaGhAsync(string repo)
+    {
+        var gh = FindGhExecutable();
+        if (gh == null) return null;
+        try
+        {
+            var psi = new ProcessStartInfo(gh)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            psi.ArgumentList.Add("api");
+            psi.ArgumentList.Add($"repos/{repo}/releases/latest");
+            using var proc = Process.Start(psi);
+            if (proc == null) return null;
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var outTask = proc.StandardOutput.ReadToEndAsync(cts.Token);
+            var errTask = proc.StandardError.ReadToEndAsync(cts.Token);
+            try
+            {
+                await proc.WaitForExitAsync(cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                try { proc.Kill(true); } catch { }
+                return null;
+            }
+            var body = await outTask;
+            _ = await errTask;
+            if (proc.ExitCode != 0 || string.IsNullOrWhiteSpace(body)) return null;
+            return body;
+        }
+        catch
+        {
+            return null;
         }
     }
 

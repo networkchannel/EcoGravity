@@ -1509,13 +1509,17 @@ function renderTechDetails(x) {
     box.appendChild(make('span', 'kv-k', k));
     box.appendChild(make('span', 'kv-v', v));
   };
-  add('Version', `EcoGravity ${x.version || '2.0.0'}`);
+  add('Version', `EcoGravity ${x.version || '2.1.0'}`);
   add('Moniteur', x.online ? 'en ligne' : 'arrêté');
   add('Antigravity', x.connected ? 'connecté' : 'en attente');
   add('Hooks de protection', x.hooksActive ? 'actifs' : 'inactifs');
   add('Discussions suivies', String((x.threads || []).length));
   if (x.max) add('Mesure exacte', `${fmt(x.used)} / ${fmt(x.max)} jetons`);
   if (x.rtk && x.rtk.available) add('Commandes RTK', `${fmt(x.rtk.commands)} compressées (${x.rtk.pct} %)`);
+  const rg = x.readGuardStats;
+  if (rg && (rg.blocked + rg.capped) > 0) {
+    add('Eco Read Guard', `${fmt(rg.blocked)} bloquées · ${fmt(rg.capped)} bornées (~${fmtShort(rg.savedTokens)} jetons)`);
+  }
   if (x.addonsSummary) add('Score d’optimisation', `${x.addonsSummary.score} / 100`);
 }
 
@@ -1557,7 +1561,8 @@ function renderHome(x) {
   }
   el('ctx-note').textContent = ctxNote;
 
-  const combinedSaved = (totals.savedTokens || 0) + (rtk.available ? (rtk.saved || 0) : 0);
+  const rg = x.readGuardStats || { blocked: 0, capped: 0, savedTokens: 0 };
+  const combinedSaved = (totals.savedTokens || 0) + (rtk.available ? (rtk.saved || 0) : 0) + (rg.savedTokens || 0);
   el('saved-total').textContent = combinedSaved > 0 ? `${fmtShort(combinedSaved)} jetons` : '0 jeton';
   const savedParts = [];
   if (totals.compactions > 0) {
@@ -1565,6 +1570,10 @@ function renderHome(x) {
   }
   if (rtk.available && rtk.commands > 0) {
     savedParts.push(`${fmt(rtk.commands)} commandes allégées`);
+  }
+  const rgTotal = (rg.blocked || 0) + (rg.capped || 0);
+  if (rgTotal > 0) {
+    savedParts.push(`${fmt(rgTotal)} lecture${rgTotal > 1 ? 's' : ''} filtrée${rgTotal > 1 ? 's' : ''}`);
   }
   el('saved-note').textContent = savedParts.length
     ? savedParts.join(' · ')

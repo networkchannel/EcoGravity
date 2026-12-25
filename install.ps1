@@ -1,10 +1,20 @@
 ﻿param(
-  [switch]$Build
+  [switch]$Build,
+  [switch]$Update
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = $PSScriptRoot
 $targetDir = Join-Path $env:USERPROFILE '.gemini\config\plugins\autocompact'
+
+if ($Update) {
+  if (-not (Test-Path (Join-Path $repoRoot '.git'))) {
+    throw "Ce dossier n'est pas un dépôt Git : impossible de lancer -Update."
+  }
+  Write-Host 'Mise à jour depuis GitHub...'
+  git -C $repoRoot pull --ff-only
+  if ($LASTEXITCODE -ne 0) { throw "Échec de git pull --ff-only ($LASTEXITCODE)." }
+}
 
 if ($Build) {
   Write-Host 'Compilation du launcher Windows...'

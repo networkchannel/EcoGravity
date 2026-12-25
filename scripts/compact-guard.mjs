@@ -37,6 +37,11 @@ function run(e) {
   let out = {};
 
   if (e.hookEventName === 'PreInvocation') {
+    if (s.lastRatio !== undefined && ratio < s.lastRatio - 0.15) {
+      s.start = ratio;
+      s.resume = false;
+      if (s.floor !== undefined) s.floor = ratio;
+    }
     if (s.floor !== undefined) s.floor = Math.min(s.floor, ratio);      // plus bas niveau depuis la compaction
     if (e.invocationNum === 0) { s.start = ratio; s.resume = false; }
     else {
@@ -59,6 +64,7 @@ function run(e) {
     s.resume = false;
   }
 
+  s.lastRatio = ratio;
   write(`state-${id}.json`, s);
   return out;
 }

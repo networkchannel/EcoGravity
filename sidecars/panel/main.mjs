@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
 import {
   getAddonsSnapshot, startInstallJob, startPresetJob, getJob, setupAddon, testAddon,
-  setOutputMode, toggleWatchdogConflict, scanIgnore, applyIgnore, cleanCache
+  setOutputMode, toggleWatchdogConflict, scanIgnore, applyIgnore, cleanCache, syncWorkflowRule
 } from "./addons.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -21,6 +21,7 @@ mkdirSync(root, { recursive: true });
 const config = join(root, "settings.json");
 const state = join(root, "status.json");
 const historyFile = join(root, "history.json");
+const guardStatsFile = join(root, "guard-stats.json");
 
 const read = (p, other) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return other; } };
 
@@ -153,12 +154,34 @@ function getEcosystem() {
 let rtkCache = { at: 0, data: { available: false } };
 let rtkPending = false;
 
+function getReadGuardStats() {
+  const s = read(guardStatsFile, null);
+  const blocked = Number(s?.blocked) || 0;
+  const capped = Number(s?.capped) || 0;
+  const savedBytes = Math.max(0, Number(s?.savedBytes) || 0);
+  return {
+    blocked,
+    capped,
+    savedBytes,
+    savedTokens: Math.round(savedBytes / 4),
+    updatedAt: Number(s?.updatedAt) || 0
+  };
+}
+
+function findRtkBin() {
+  const local = join(homedir(), ".local", "bin", "rtk.exe");
+  if (existsSync(local)) return local;
+  const winget = join(process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local"), "Microsoft", "WinGet", "Links", "rtk.exe");
+  if (existsSync(winget)) return winget;
+  return "rtk";
+}
+
 function refreshRtk(force = false) {
   if (rtkPending) return;
   if (!force && Date.now() - rtkCache.at < 30000) return;
   rtkPending = true;
   try {
-    execFile("rtk", ["gain", "--format", "json"], { timeout: 2500, windowsHide: true }, (err, stdout) => {
+    execFile(findRtkBin(), ["gain", "--format", "json"], { timeout: 2500, windowsHide: true }, (err, stdout) => {
       try {
         if (err || !stdout) {
           rtkCache = { at: Date.now(), data: { available: false } };
@@ -215,6 +238,7 @@ function info() {
     history,
     totals,
     rtk: rtkCache.data,
+    readGuardStats: getReadGuardStats(),
     addonsSummary: {
       score: snap.score,
       configuredCount: snap.configuredCount,
@@ -292,6 +316,7 @@ app.api("/tools/watchdog-fix", (x) => {
 app.api("/tools/ignore-scan", (x) => scanIgnore(String(x?.dir || "")));
 app.api("/tools/ignore-apply", (x) => applyIgnore(String(x?.dir || "")));
 app.api("/tools/clean-cache", () => cleanCache());
+syncWorkflowRule();
 refreshRtk(true);
 await app.run();
 launch();

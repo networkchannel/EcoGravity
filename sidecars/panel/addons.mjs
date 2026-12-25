@@ -21,6 +21,7 @@ const PLUGIN_HOOKS = join(PLUGIN_DIR, "hooks.json");
 const PLUGIN_MCP = join(PLUGIN_DIR, "mcp_config.json");
 const PLUGIN_RULES_DIR = join(PLUGIN_DIR, "rules");
 const PLUGIN_OUTPUT_RULE = join(PLUGIN_RULES_DIR, "ecogravity-output.md");
+const PLUGIN_WORKFLOW_RULE = join(PLUGIN_RULES_DIR, "ecogravity-workflow.md");
 const PLUGIN_AGENTS_DIR = join(PLUGIN_DIR, "agents");
 
 const QO_DIR = join(HOME, ".gemini", "config", "plugins", "quota-optimizer");
@@ -594,7 +595,57 @@ export function setupAddon(id, enabled) {
       throw new Error("Configuration manuelle non nécessaire pour cet add-on.");
   }
 
+  try { syncWorkflowRule(); } catch { }
   return { ok: true, reloadRequired };
+}
+
+function hasQuotaOptimizerRules() {
+  return existsSync(join(QO_DIR, "rules", "AGENTS.md"));
+}
+
+export function syncWorkflowRule() {
+  if (hasQuotaOptimizerRules()) {
+    if (existsSync(PLUGIN_WORKFLOW_RULE)) {
+      try { unlinkSync(PLUGIN_WORKFLOW_RULE); } catch { }
+    }
+    return false;
+  }
+  const cfg = readAddonsCfg();
+  const active = new Set(
+    ADDON_CATALOG.filter(def => detectAddonState(def, cfg).configured).map(def => def.id)
+  );
+  const lines = [];
+  if (active.has("jcodemunch")) {
+    lines.push("- **jCodeMunch** : utiliser pour explorer un gros dépôt et tracer les relations de symboles avant des lectures multiples.");
+  }
+  if (active.has("serena")) {
+    lines.push("- **Serena** : utiliser pour la navigation/édition symbolique précise plutôt que de lire des fichiers entiers.");
+  }
+  if (active.has("context-mode")) {
+    lines.push("- **Context Mode** : utiliser `ctx_execute`/`ctx_index`/`ctx_search` pour les gros logs, JSON et sorties volumineuses.");
+  }
+  if (active.has("repomix")) {
+    lines.push("- **Repomix** : utiliser pour analyser une structure de dépôt packagée sans multiplier les appels `read_file`.");
+  }
+  if (active.has("eco-read-guard")) {
+    lines.push("- **Eco Read Guard** : privilégier des lectures ciblées (`StartLine`/`EndLine` <= 140 lignes) et éviter les binaires/lockfiles/minifiés.");
+  }
+  if (active.has("flash-agents")) {
+    lines.push("- **Sous-agents Flash** : déléguer l'exploration (> 3 fichiers ou commandes) à `eco-scout` et le boilerplate/tests mécaniques à `eco-worker`.");
+  }
+  if (active.has("rtk")) {
+    lines.push("- **RTK** : laisser le hook compresser les commandes CLI verbeuses (git, npm, pytest, dotnet, rg).");
+  }
+  if (lines.length === 0) {
+    if (existsSync(PLUGIN_WORKFLOW_RULE)) {
+      try { unlinkSync(PLUGIN_WORKFLOW_RULE); } catch { }
+    }
+    return false;
+  }
+  mkdirSync(PLUGIN_RULES_DIR, { recursive: true });
+  const content = `# EcoGravity — Règles d'économie de quota\n\n${lines.join("\n")}\n`;
+  writeAtomic(PLUGIN_WORKFLOW_RULE, content);
+  return true;
 }
 
 export async function testAddon(id) {
@@ -835,6 +886,7 @@ export function startInstallJob(id) {
       job.status = "error";
       job.error = e.message;
     } finally {
+      try { syncWorkflowRule(); } catch { }
       job.finishedAt = Date.now();
     }
   })();
@@ -961,6 +1013,7 @@ export function startPresetJob(presetId, ensureAutoCompact = null) {
       job.status = "error";
       job.error = e.message;
     } finally {
+      try { syncWorkflowRule(); } catch { }
       job.finishedAt = Date.now();
     }
   })();
