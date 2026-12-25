@@ -174,7 +174,8 @@ static class Installer
         var norm = relPath.Replace('\\', '/').TrimStart('/');
         if (string.Equals(norm, "mcp_config.json", StringComparison.OrdinalIgnoreCase)) return true;
         if (norm.StartsWith("rules/", StringComparison.OrdinalIgnoreCase)) return true;
-        if (norm.StartsWith("agents/", StringComparison.OrdinalIgnoreCase)) return true;
+        if (norm.StartsWith("agents/", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(norm, "agents/cosmic.md", StringComparison.OrdinalIgnoreCase)) return true;
         return false;
     }
 
@@ -239,10 +240,18 @@ static class Installer
                     Settings.SetNestedEnabled(obj, "autoVerify", false);
                     Settings.SetNestedEnabled(obj, "smartContext", false);
                     Settings.SetNestedEnabled(obj, "projectMemory", false);
+                    obj["cosmic"] = new System.Text.Json.Nodes.JsonObject
+                    {
+                        ["enabled"] = false,
+                        ["mode"] = "auto",
+                        ["customIdentity"] = true,
+                        ["showBadge"] = true
+                    };
                     obj["outputMode"] = "off";
                     obj["autoReload"] = true;
                 });
                 Settings.SyncOutputRule("off");
+                Settings.SyncCosmicRule(false, true);
                 break;
 
             case "advanced":
@@ -254,10 +263,18 @@ static class Installer
                     Settings.SetNestedEnabled(obj, "autoVerify", true);
                     Settings.SetNestedEnabled(obj, "smartContext", true);
                     Settings.SetNestedEnabled(obj, "projectMemory", true);
+                    obj["cosmic"] = new System.Text.Json.Nodes.JsonObject
+                    {
+                        ["enabled"] = true,
+                        ["mode"] = "auto",
+                        ["customIdentity"] = true,
+                        ["showBadge"] = true
+                    };
                     obj["outputMode"] = "concis";
                     obj["autoReload"] = true;
                 });
                 Settings.SyncOutputRule("concis");
+                Settings.SyncCosmicRule(true, true);
                 break;
 
             default: // essential
@@ -269,10 +286,18 @@ static class Installer
                     Settings.SetNestedEnabled(obj, "autoVerify", true);
                     Settings.SetNestedEnabled(obj, "smartContext", true);
                     Settings.SetNestedEnabled(obj, "projectMemory", true);
+                    obj["cosmic"] = new System.Text.Json.Nodes.JsonObject
+                    {
+                        ["enabled"] = true,
+                        ["mode"] = "auto",
+                        ["customIdentity"] = true,
+                        ["showBadge"] = true
+                    };
                     obj["outputMode"] = "concis";
                     obj["autoReload"] = true;
                 });
                 Settings.SyncOutputRule("concis");
+                Settings.SyncCosmicRule(true, true);
                 break;
         }
     }

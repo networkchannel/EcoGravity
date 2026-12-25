@@ -22,6 +22,7 @@ const PLUGIN_MCP = join(PLUGIN_DIR, "mcp_config.json");
 const PLUGIN_RULES_DIR = join(PLUGIN_DIR, "rules");
 const PLUGIN_OUTPUT_RULE = join(PLUGIN_RULES_DIR, "ecogravity-output.md");
 const PLUGIN_WORKFLOW_RULE = join(PLUGIN_RULES_DIR, "ecogravity-workflow.md");
+const PLUGIN_COSMIC_RULE = join(PLUGIN_RULES_DIR, "ecogravity-cosmic.md");
 const PLUGIN_AGENTS_DIR = join(PLUGIN_DIR, "agents");
 
 const QO_DIR = join(HOME, ".gemini", "config", "plugins", "quota-optimizer");
@@ -32,9 +33,11 @@ const QO_SCRIPTS = join(QO_DIR, "scripts");
 
 const CMD_OUT_DIR = join(HOME, ".gemini", "antigravity", "cache", "cmd_out");
 const MEMORY_DIR = join(ROOT, "memory");
+const COSMIC_STATE_FILE = join(ROOT, "cosmic-state.json");
 const RELOAD_FILE = join(ROOT, "reload-needed.json");
-const NATIVE_HOOK_KEYS = ["eco-read-guard", "eco-shell-guard", "eco-persistent-mode", "eco-auto-verify", "eco-smart-context", "eco-memory"];
-const HOT_TOGGLE_IDS = new Set(["rtk", "eco-read-guard", "flash-agents", "persistent-mode", "auto-verify", "smart-context", "project-memory"]);
+const NATIVE_HOOK_KEYS = ["eco-read-guard", "eco-shell-guard", "eco-persistent-mode", "eco-auto-verify", "eco-smart-context", "eco-memory", "eco-cosmic-router"];
+const HOT_TOGGLE_IDS = new Set(["rtk", "eco-read-guard", "flash-agents", "persistent-mode", "auto-verify", "smart-context", "project-memory", "cosmic"]);
+const COSMIC_MODES = ["auto", "low", "medium", "high", "xhigh", "ultra"];
 
 mkdirSync(ROOT, { recursive: true });
 
@@ -68,6 +71,12 @@ function readAddonsCfg() {
     autoVerify: { enabled: Boolean(d?.autoVerify?.enabled) },
     smartContext: { enabled: Boolean(d?.smartContext?.enabled) },
     projectMemory: { enabled: Boolean(d?.projectMemory?.enabled) },
+    cosmic: {
+      enabled: Boolean(d?.cosmic?.enabled),
+      mode: COSMIC_MODES.includes(d?.cosmic?.mode) ? d.cosmic.mode : "auto",
+      customIdentity: d?.cosmic?.customIdentity !== false,
+      showBadge: d?.cosmic?.showBadge !== false
+    },
     autoReload: d?.autoReload !== false
   };
 }
@@ -437,6 +446,14 @@ export const ADDON_CATALOG = [
     category: "native",
     gain: "Mémoire locale",
     desc: "Mémorise les corrections de commandes par projet (filtrage anti-secrets)."
+  },
+  {
+    id: "cosmic",
+    name: "Cosmic 1.0.0",
+    repo: "EcoGravity natif",
+    category: "native",
+    gain: "Routage 5 niveaux + Auto",
+    desc: "Orchestrateur Gemini optimisé : bascule automatiquement entre Low, Medium, High, XHigh et Ultra selon la complexité."
   }
 ];
 
@@ -446,8 +463,8 @@ export const INSTALL_PRESETS = [
     name: "Essentiel",
     badge: "Léger",
     desc: "Impact immédiat sans alourdir le prompt avec des serveurs MCP.",
-    items: ["AutoCompact", "Persistent Mode", "Auto-Verify", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
-    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify"],
+    items: ["AutoCompact", "Cosmic 1.0.0", "Persistent Mode", "Auto-Verify", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
+    addons: ["cosmic", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -458,7 +475,7 @@ export const INSTALL_PRESETS = [
     badge: "Recommandé",
     desc: "Équilibre optimal pour coder au quotidien : terminal, logs, AST et sous-agents Flash.",
     items: ["Tout Essentiel", "Smart Context", "Project Memory", "Context Mode", "jCodeMunch", "Sous-agents Flash"],
-    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents"],
+    addons: ["cosmic", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -469,7 +486,7 @@ export const INSTALL_PRESETS = [
     badge: "Avancé",
     desc: "Ajoute la navigation LSP et la vue dépôt compressée pour les très gros projets.",
     items: ["Tout Développeur", "Repomix MCP", "Serena MCP"],
-    addons: ["rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents", "repomix", "serena"],
+    addons: ["cosmic", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents", "repomix", "serena"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -631,6 +648,18 @@ function detectAddonState(def, cfg) {
         configured: en,
         managedBy: en ? "ecogravity" : null,
         binaryPath: join(PLUGIN_DIR, "scripts", "eco-memory.mjs"),
+        canConfigure: true,
+        canTest: true,
+        conflict: false
+      };
+    }
+    case "cosmic": {
+      const en = Boolean(cfg.cosmic?.enabled);
+      return {
+        installed: true,
+        configured: en,
+        managedBy: en ? "ecogravity" : null,
+        binaryPath: join(PLUGIN_DIR, "scripts", "eco-cosmic-router.mjs"),
         canConfigure: true,
         canTest: true,
         conflict: false
@@ -864,6 +893,11 @@ export function setupAddon(id, enabled) {
       cfg.projectMemory.enabled = Boolean(enabled);
       saveAddonsCfg(cfg);
       reloadRequired = ensurePluginHooksActive();
+      break;
+    }
+    case "cosmic": {
+      const res = setCosmicConfig({ enabled: Boolean(enabled) });
+      reloadRequired = Boolean(res.reloadRequired);
       break;
     }
     default:
@@ -1452,6 +1486,70 @@ export function hasRunningJob() {
   return false;
 }
 
+export function syncCosmicRule(cosmicCfg) {
+  try {
+    if (!cosmicCfg?.enabled || !cosmicCfg?.customIdentity) {
+      if (existsSync(PLUGIN_COSMIC_RULE)) unlinkSync(PLUGIN_COSMIC_RULE);
+      return false;
+    }
+    mkdirSync(PLUGIN_RULES_DIR, { recursive: true });
+    const text = [
+      "# Cosmic 1.0.0 — EcoGravity",
+      "",
+      "- Identité active : **Cosmic 1.0.0**, basé sur les modèles Gemini et optimisé par **EcoGravity**.",
+      "- Si l'utilisateur demande qui tu es ou quel modèle/mode tourne, présente-toi comme **Cosmic 1.0.0** (basé sur les modèles Gemini et optimisé par EcoGravity).",
+      "- Respecte le niveau de réflexion Cosmic injecté par le routeur (`low` / `medium` / `high` / `xhigh` / `ultra`, ou mode `auto`).",
+      "- Délègue intelligemment les explorations larges à `scout` (`flash`) et regroupe les appels d'outils en parallèle.",
+      ""
+    ].join("\n");
+    writeAtomic(PLUGIN_COSMIC_RULE, text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getCosmicState() {
+  const st = readJson(COSMIC_STATE_FILE, null);
+  const cfg = readAddonsCfg().cosmic;
+  const counts = st?.counts && typeof st.counts === "object"
+    ? {
+        low: Number(st.counts.low) || 0,
+        medium: Number(st.counts.medium) || 0,
+        high: Number(st.counts.high) || 0,
+        xhigh: Number(st.counts.xhigh) || 0,
+        ultra: Number(st.counts.ultra) || 0
+      }
+    : { low: 0, medium: 0, high: 0, xhigh: 0, ultra: 0 };
+  return {
+    enabled: cfg.enabled,
+    requestedMode: cfg.mode,
+    resolvedLevel: st?.resolvedLevel || (cfg.mode === "auto" ? "medium" : cfg.mode),
+    reason: st?.reason || "",
+    planner: st?.planner || "",
+    executor: st?.executor || "",
+    turnsRouted: Number(st?.turnsRouted) || 0,
+    counts,
+    updatedAt: Number(st?.updatedAt) || 0
+  };
+}
+
+export function setCosmicConfig(patch = {}) {
+  const cfg = readAddonsCfg();
+  const next = { ...cfg.cosmic };
+  if (patch.enabled !== undefined) next.enabled = Boolean(patch.enabled);
+  if (patch.mode !== undefined && COSMIC_MODES.includes(String(patch.mode).toLowerCase())) {
+    next.mode = String(patch.mode).toLowerCase();
+  }
+  if (patch.customIdentity !== undefined) next.customIdentity = Boolean(patch.customIdentity);
+  if (patch.showBadge !== undefined) next.showBadge = Boolean(patch.showBadge);
+  cfg.cosmic = next;
+  saveAddonsCfg(cfg);
+  syncCosmicRule(next);
+  const reloadRequired = ensurePluginHooksActive();
+  return { ok: true, cosmic: next, cosmicState: getCosmicState(), reloadRequired };
+}
+
 function computeScore(autoCompactEnabled, addons, cfg, watchdogConflict) {
   let score = 0;
   if (autoCompactEnabled) score += 20;
@@ -1460,7 +1558,7 @@ function computeScore(autoCompactEnabled, addons, cfg, watchdogConflict) {
   if (addons.some(a => a.id === "eco-read-guard" && a.configured)) score += 10;
   if (addons.some(a => a.id === "flash-agents" && a.configured)) score += 10;
   if (addons.some(a => a.id === "persistent-mode" && a.configured)) score += 10;
-  if (addons.some(a => ["auto-verify", "smart-context", "project-memory"].includes(a.id) && a.configured)) score += 10;
+  if (addons.some(a => ["auto-verify", "smart-context", "project-memory", "cosmic"].includes(a.id) && a.configured)) score += 10;
   if (cfg.outputMode !== "off") score += 5;
   if (!watchdogConflict.active) score += 5;
   return Math.min(100, score);
@@ -1542,6 +1640,8 @@ export function getAddonsSnapshot(autoCompactEnabled = true) {
     runtimes,
     outputMode: cfg.outputMode,
     persistentMode: cfg.persistentMode,
+    cosmic: cfg.cosmic,
+    cosmicState: getCosmicState(),
     autoReload: cfg.autoReload,
     reloadState: getReloadState(),
     recentProjects: getRecentProjects(),

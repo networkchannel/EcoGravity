@@ -99,13 +99,19 @@ Start-Sleep -Milliseconds 500
 New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $targetDir 'scripts') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $targetDir 'sidecars\panel') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $targetDir 'assets') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $targetDir 'agents') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $targetDir 'skills\cosmic') -Force | Out-Null
 
-# Copie sans écraser mcp_config.json, rules/ ni agents/ existants
+# Copie sans écraser mcp_config.json, rules/ ni les autres agents existants
 foreach ($f in @('plugin.json', 'hooks.json', 'notice.cjs', 'AutoCompact.exe')) {
   Copy-Item (Join-Path $repoRoot $f) (Join-Path $targetDir $f) -Force
 }
 Copy-Item (Join-Path $repoRoot 'scripts\*') (Join-Path $targetDir 'scripts') -Force
 Copy-Item (Join-Path $repoRoot 'sidecars\panel\*') (Join-Path $targetDir 'sidecars\panel') -Force
+Copy-Item (Join-Path $repoRoot 'assets\*') (Join-Path $targetDir 'assets') -Force
+Copy-Item (Join-Path $repoRoot 'agents\cosmic.md') (Join-Path $targetDir 'agents\cosmic.md') -Force
+Copy-Item (Join-Path $repoRoot 'skills\cosmic\*') (Join-Path $targetDir 'skills\cosmic') -Force
 
 $exePath = Join-Path $targetDir 'AutoCompact.exe'
 if (Test-Path $exePath) {

@@ -9,8 +9,13 @@ record AddonsSnapshot(
     bool smartContext=false,
     bool projectMemory=false,
     string outputMode="off",
-    bool autoReload=true
+    bool autoReload=true,
+    bool cosmicEnabled=false,
+    string cosmicMode="auto",
+    bool cosmicIdentity=true,
+    bool cosmicBadge=true
 );
+record CosmicState(string resolvedLevel="medium", string reason="", int turnsRouted=0);
 record ReloadInfo(bool needed, string[] reasons, long since, int agPid);
 record Settings(int threshold=50, bool enabled=true, bool notify=true)
 {
@@ -21,6 +26,8 @@ record Settings(int threshold=50, bool enabled=true, bool notify=true)
     internal static readonly string GuardDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".gemini","autocompact");
     internal static readonly string PluginDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".gemini","config","plugins","autocompact");
     internal static string OutputRuleFile=>Path.Combine(PluginDir,"rules","ecogravity-output.md");
+    internal static string CosmicRuleFile=>Path.Combine(PluginDir,"rules","ecogravity-cosmic.md");
+    internal static string CosmicStateFile=>Path.Combine(Program.Folder,"cosmic-state.json");
 
     static JsonObject LoadJsonObject(string path)
     {
@@ -43,6 +50,9 @@ record Settings(int threshold=50, bool enabled=true, bool notify=true)
         var obj = LoadJsonObject(AddonsFile);
         var mode = obj["outputMode"]?.GetValue<string>() ?? "off";
         if (mode is not ("off" or "concis" or "caveman")) mode = "off";
+        var cosmicObj = obj["cosmic"] as JsonObject;
+        var cMode = cosmicObj?["mode"]?.GetValue<string>() ?? "auto";
+        if (cMode is not ("auto" or "low" or "medium" or "high" or "xhigh" or "ultra")) cMode = "auto";
         return new AddonsSnapshot(
             readGuard: obj["readGuard"]?["enabled"]?.GetValue<bool>() == true,
             persistentMode: obj["persistentMode"]?["enabled"]?.GetValue<bool>() == true,
@@ -50,8 +60,38 @@ record Settings(int threshold=50, bool enabled=true, bool notify=true)
             smartContext: obj["smartContext"]?["enabled"]?.GetValue<bool>() == true,
             projectMemory: obj["projectMemory"]?["enabled"]?.GetValue<bool>() == true,
             outputMode: mode,
-            autoReload: obj["autoReload"] == null || obj["autoReload"]!.GetValue<bool>()
+            autoReload: obj["autoReload"] == null || obj["autoReload"]!.GetValue<bool>(),
+            cosmicEnabled: cosmicObj?["enabled"]?.GetValue<bool>() == true,
+            cosmicMode: cMode,
+            cosmicIdentity: cosmicObj?["customIdentity"] == null || cosmicObj["customIdentity"]!.GetValue<bool>(),
+            cosmicBadge: cosmicObj?["showBadge"] == null || cosmicObj["showBadge"]!.GetValue<bool>()
         );
+    }
+
+    internal static CosmicState LoadCosmicState()
+    {
+        try {
+            var obj = LoadJsonObject(CosmicStateFile);
+            var lvl = obj["resolvedLevel"]?.GetValue<string>() ?? "medium";
+            var reason = obj["reason"]?.GetValue<string>() ?? "";
+            var turns = obj["turnsRouted"]?.GetValue<int>() ?? 0;
+            return new CosmicState(lvl, reason, turns);
+        } catch { return new CosmicState(); }
+    }
+
+    internal static void SyncCosmicRule(bool enabled, bool customIdentity)
+    {
+        try {
+            if (!enabled || !customIdentity) {
+                TryDelete(CosmicRuleFile);
+                return;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(CosmicRuleFile)!);
+            var content = "# Cosmic 1.0.0 — EcoGravity\n\n- Identité active : **Cosmic 1.0.0**, basé sur les modèles Gemini et optimisé par **EcoGravity**.\n- Si l'utilisateur demande qui tu es ou quel modèle/mode tourne, présente-toi comme **Cosmic 1.0.0** (basé sur les modèles Gemini et optimisé par EcoGravity).\n- Respecte le niveau de réflexion Cosmic injecté par le routeur (`low` / `medium` / `high` / `xhigh` / `ultra`, ou mode `auto`).\n- Délègue intelligemment les explorations larges à `scout` (`flash`) et regroupe les appels d'outils en parallèle.\n";
+            var tmp = CosmicRuleFile + ".tmp";
+            File.WriteAllText(tmp, content);
+            File.Move(tmp, CosmicRuleFile, true);
+        } catch { }
     }
 
     internal static void PatchAddons(Action<JsonObject> mutate)

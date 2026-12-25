@@ -15,6 +15,25 @@ irm https://raw.githubusercontent.com/networkchannel/EcoGravity/main/install.ps1
 ```
 Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` si absents, vérifie la signature **SHA-256** de `AutoCompact.exe` et ouvre le configurateur.
 
+## Nouveautés v2.5.0 — Cosmic 1.0.0
+
+- **Cosmic 1.0.0** (basé sur les modèles Gemini et optimisé par EcoGravity) :
+  - **Icône astrale sur mesure** ([`assets/cosmic-logo.svg`](assets/cosmic-logo.svg)) intégrée dans le manifeste du plugin, la carte héro du panneau Sidecar et le Launcher Windows (`AutoCompact.exe`).
+  - **5 niveaux de réflexion + mode `Auto`** (0 jeton, < 2 ms) pilotés à chaud sans redémarrer Antigravity :
+
+| Niveau | Profil | Planificateur | Exécuteur |
+| :--- | :--- | :--- | :--- |
+| **`auto`** | Adaptatif | Choix automatique à chaque tour | Selon la complexité |
+| **`low`** | Éclair | `Gemini Hydrogen (Low)` | `flash_lite` |
+| **`medium`** | Équilibré | `Gemini Helium (Medium)` | `flash` |
+| **`high`** | Précision | `Gemini Neon (High)` | `Gemini Helium (Medium)` |
+| **`xhigh`** | Approfondi | `Gemini Neon (XHigh) / Carbon (High)` | `Gemini Helium (High)` |
+| **`ultra`** | Cosmic Ultra | `Orchestrator (Carbon) / Carbon (High)` | `Gemini Helium (High)` |
+
+  - **Agent officiel** `agents/cosmic.md` + commande **`/cosmic`** (`skills/cosmic/SKILL.md`) + surcharge ponctuelle `[cosmic:low|medium|high|xhigh|ultra]`.
+  - **Identité custom** synchronisée à chaud (`rules/ecogravity-cosmic.md`) et badge discret en chat (`✦ Cosmic 1.0.0 · Auto → High`).
+  - **Note transparente** : le sélecteur de modèles natif d’Antigravity ne pouvant pas être modifié par un plugin officiel, Cosmic fonctionne proprement par-dessus **Orchestrator** (ou l’agent **Cosmic**) via le hook `eco-cosmic-router.mjs`.
+
 ## Nouveautés v2.4.0
 
 - **Rechargement automatique intelligent** :

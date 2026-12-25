@@ -1227,6 +1227,153 @@ button, input { font: inherit; color: inherit; }
   .guide-edu-list { grid-template-columns: 1fr; }
   .addon-search { max-width: none; width: 100%; }
 }
+
+/* Cosmic 1.0.0 — Carte héro astrale */
+.cosmic-card {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(103, 232, 249, 0.28);
+  background:
+    radial-gradient(120% 130% at 96% 0%, rgba(16, 185, 129, 0.13) 0%, rgba(9, 13, 31, 0) 52%),
+    radial-gradient(110% 120% at 0% 0%, rgba(79, 70, 229, 0.22) 0%, rgba(28, 28, 26, 0.96) 58%),
+    var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.cosmic-card.is-off {
+  border-color: var(--border);
+  background: var(--surface);
+  opacity: 0.88;
+}
+.cosmic-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.cosmic-logo {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.28));
+}
+.cosmic-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+.cosmic-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cosmic-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f0f9ff;
+  letter-spacing: -0.01em;
+}
+.cosmic-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(103, 232, 249, 0.14);
+  border: 1px solid rgba(103, 232, 249, 0.35);
+  color: #a5f3fc;
+}
+.cosmic-card.is-off .cosmic-badge {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--fg-2);
+}
+.cosmic-sub {
+  display: block;
+  font-size: 11.5px;
+  color: var(--fg-2);
+  margin-top: 2px;
+}
+.cosmic-pills {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cosmic-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: rgba(22, 22, 20, 0.65);
+  color: var(--fg-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 7px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  text-align: center;
+  white-space: nowrap;
+}
+.cosmic-pill:hover {
+  border-color: rgba(103, 232, 249, 0.5);
+  color: #ecfeff;
+}
+.cosmic-pill.is-active {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.55), rgba(6, 182, 212, 0.38));
+  border-color: rgba(103, 232, 249, 0.72);
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.22);
+}
+.cosmic-detail {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(9, 13, 31, 0.45);
+  border: 1px solid rgba(129, 140, 248, 0.18);
+  font-size: 11.5px;
+  color: var(--fg-2);
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.cosmic-detail strong { color: #e0f2fe; }
+.cosmic-route-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--fg-3);
+}
+.cosmic-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cosmic-toggles {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.cosmic-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.cosmic-chk input { accent-color: #22d3ee; }
+.cosmic-hint {
+  font-size: 11px;
+  color: var(--fg-3);
+}
+@media (max-width: 640px) {
+  .cosmic-pills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 </style>
 </head>
 <body>
@@ -1326,6 +1473,45 @@ button, input { font: inherit; color: inherit; }
             <div class="guide-steps" id="guide-steps"></div>
           </div>
         </div>
+
+        <section class="cosmic-card" id="cosmic-card" aria-label="Cosmic 1.0.0">
+          <div class="cosmic-head">
+            <img src="/assets/cosmic-logo.svg" alt="Icône Cosmic 1.0.0" class="cosmic-logo" width="40" height="40">
+            <div class="cosmic-title-wrap">
+              <div class="cosmic-title-row">
+                <h2 class="cosmic-title">Cosmic 1.0.0</h2>
+                <span class="cosmic-badge" id="cosmic-badge">Auto</span>
+              </div>
+              <span class="cosmic-sub">Basé sur les modèles Gemini · optimisé par EcoGravity</span>
+            </div>
+            <label class="switch" title="Activer Cosmic 1.0.0 à chaud">
+              <input type="checkbox" id="sw-cosmic-enabled">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="cosmic-pills" id="cosmic-pills" role="group" aria-label="Mode de réflexion Cosmic">
+            <button type="button" class="cosmic-pill" data-cosmic-mode="auto">✦ Auto</button>
+            <button type="button" class="cosmic-pill" data-cosmic-mode="low">Low</button>
+            <button type="button" class="cosmic-pill" data-cosmic-mode="medium">Medium</button>
+            <button type="button" class="cosmic-pill" data-cosmic-mode="high">High</button>
+            <button type="button" class="cosmic-pill" data-cosmic-mode="xhigh">XHigh</button>
+            <button type="button" class="cosmic-pill" data-cosmic-mode="ultra">Ultra</button>
+          </div>
+          <div class="cosmic-detail" id="cosmic-detail">
+            <div id="cosmic-plan-line">Mode <strong>Auto</strong> : adapte automatiquement la profondeur de réflexion selon chaque demande.</div>
+            <div class="cosmic-route-line">
+              <span id="cosmic-last-route">Dernier routage : en attente d’un message</span>
+              <span id="cosmic-turns">0 tour routé</span>
+            </div>
+          </div>
+          <div class="cosmic-foot">
+            <div class="cosmic-toggles">
+              <label class="cosmic-chk"><input type="checkbox" id="chk-cosmic-identity"> Identité Cosmic 1.0.0</label>
+              <label class="cosmic-chk"><input type="checkbox" id="chk-cosmic-badge"> Badge en chat</label>
+            </div>
+            <span class="cosmic-hint">Laisse <strong>Orchestrator</strong> (ou l’agent <strong>Cosmic</strong>) actif dans Antigravity.</span>
+          </div>
+        </section>
 
         <div class="overview-grid">
           <div class="metric-card">
@@ -2020,6 +2206,7 @@ function renderHome(x) {
   el('btn-start-monitor').hidden = x.online;
 
   el('watchdog-notice').hidden = !summary.watchdogConflict?.active;
+  renderCosmic(x);
 
   const pct = x.max ? Math.min(100, Math.round((x.used * 100) / x.max)) : 0;
   const cutPct = Math.max(5, c.threshold - 5);
@@ -2861,6 +3048,108 @@ async function loadAddons() {
     renderToolsTab();
   } catch { }
 }
+
+const COSMIC_META = {
+  auto: { label: 'Auto', planner: 'Automatique (Hydrogen → Carbon)', executor: 'flash_lite → Helium High', desc: 'Analyse chaque demande en < 2 ms (0 jeton) et choisit le bon niveau.' },
+  low: { label: 'Low', planner: 'Gemini Hydrogen (Low)', executor: 'flash_lite', desc: 'Réponse directe en 1 passe, sobriété maximale.' },
+  medium: { label: 'Medium', planner: 'Gemini Helium (Medium)', executor: 'flash', desc: 'Lectures ciblées, outils en parallèle et exécution rapide.' },
+  high: { label: 'High', planner: 'Gemini Neon (High)', executor: 'Gemini Helium (Medium)', desc: 'Planification ciblée, éclaireur scout dès > 3 fichiers.' },
+  xhigh: { label: 'XHigh', planner: 'Gemini Neon (XHigh) / Carbon (High)', executor: 'Gemini Helium (High)', desc: 'Architecture, sécurité, bugs coriaces avec double vérification.' },
+  ultra: { label: 'Ultra', planner: 'Orchestrator (Carbon) / Carbon (High)', executor: 'Gemini Helium (High)', desc: 'Parallélisation multi-angles et vérification croisée stricte.' }
+};
+let cosmicBusy = false;
+
+function renderCosmic(x) {
+  const card = el('cosmic-card');
+  if (!card) return;
+  const cfg = x?.cosmic || { enabled: false, mode: 'auto', customIdentity: true, showBadge: true };
+  const st = x?.cosmicState || { resolvedLevel: 'medium', reason: '', turnsRouted: 0 };
+  const mode = COSMIC_META[cfg.mode] ? cfg.mode : 'auto';
+  const resolved = COSMIC_META[st.resolvedLevel] ? st.resolvedLevel : 'medium';
+
+  card.classList.toggle('is-off', !cfg.enabled);
+  const sw = el('sw-cosmic-enabled');
+  if (sw && !cosmicBusy) sw.checked = Boolean(cfg.enabled);
+  const ci = el('chk-cosmic-identity');
+  if (ci && !cosmicBusy) ci.checked = cfg.customIdentity !== false;
+  const cb = el('chk-cosmic-badge');
+  if (cb && !cosmicBusy) cb.checked = cfg.showBadge !== false;
+
+  const badge = el('cosmic-badge');
+  if (badge) {
+    if (!cfg.enabled) badge.textContent = 'En pause';
+    else if (mode === 'auto') badge.textContent = st.turnsRouted > 0 ? `Auto → ${COSMIC_META[resolved].label}` : 'Auto';
+    else badge.textContent = COSMIC_META[mode].label;
+  }
+
+  document.querySelectorAll('#cosmic-pills .cosmic-pill').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.cosmicMode === mode);
+  });
+
+  const info = COSMIC_META[mode];
+  const planLine = el('cosmic-plan-line');
+  if (planLine) {
+    planLine.innerHTML = '';
+    const b1 = document.createElement('strong');
+    b1.textContent = info.label;
+    const sep1 = document.createTextNode(' · Plan : ');
+    const b2 = document.createElement('strong');
+    b2.textContent = info.planner;
+    const sep2 = document.createTextNode(' · Exéc : ');
+    const b3 = document.createElement('strong');
+    b3.textContent = info.executor;
+    const sep3 = document.createTextNode(' — ' + info.desc);
+    planLine.append(b1, sep1, b2, sep2, b3, sep3);
+  }
+
+  const last = el('cosmic-last-route');
+  if (last) {
+    if (st.turnsRouted > 0) {
+      last.textContent = `Dernier routage : ${COSMIC_META[resolved].label}${st.reason ? ' (' + st.reason + ')' : ''}`;
+    } else {
+      last.textContent = 'Dernier routage : en attente d’un message';
+    }
+  }
+  const turns = el('cosmic-turns');
+  if (turns) {
+    const n = Number(st.turnsRouted) || 0;
+    turns.textContent = `${n} tour${n > 1 ? 's' : ''} routé${n > 1 ? 's' : ''}`;
+  }
+}
+
+async function saveCosmic(patch) {
+  if (cosmicBusy) return;
+  cosmicBusy = true;
+  try {
+    const res = await post('/tools/cosmic-config', patch);
+    if (res?.status) {
+      statusData = res.status;
+      renderCosmic(statusData);
+      renderHome(statusData);
+    }
+    if (res?.snapshot) {
+      addonsSnap = res.snapshot;
+      renderAddonsTab();
+    }
+  } catch { }
+  finally {
+    cosmicBusy = false;
+  }
+}
+
+(function bindCosmicControls() {
+  const sw = el('sw-cosmic-enabled');
+  if (sw) sw.addEventListener('change', () => saveCosmic({ enabled: sw.checked }));
+  const ci = el('chk-cosmic-identity');
+  if (ci) ci.addEventListener('change', () => saveCosmic({ customIdentity: ci.checked }));
+  const cb = el('chk-cosmic-badge');
+  if (cb) cb.addEventListener('change', () => saveCosmic({ showBadge: cb.checked }));
+  document.querySelectorAll('#cosmic-pills .cosmic-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      saveCosmic({ enabled: true, mode: btn.dataset.cosmicMode });
+    });
+  });
+})();
 
 refreshStatus();
 loadAddons();

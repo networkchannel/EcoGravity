@@ -8,6 +8,7 @@ import {
   getAddonsSnapshot, startInstallJob, startPresetJob, getJob, setupAddon, testAddon,
   setOutputMode, setPersistentConfig, toggleWatchdogConflict, scanIgnore, applyIgnore,
   cleanCache, getMemoryStats, clearMemory, syncWorkflowRule,
+  setCosmicConfig, getCosmicState,
   ensurePluginHooksActive, getReloadState, clearReloadNeeded, autoClearReloadIfAntigravityRestarted,
   setAutoReload, getRecentProjects, browseFolder, hasRunningJob
 } from "./addons.mjs";
@@ -290,6 +291,8 @@ function info() {
     rtk: rtkCache.data,
     readGuardStats: getReadGuardStats(),
     persistentMode: snap.persistentMode,
+    cosmic: snap.cosmic,
+    cosmicState: snap.cosmicState,
     persistentStats: getPersistentStats(),
     intelStats: getIntelStats(),
     memoryStats: getMemoryStats(),
@@ -331,6 +334,11 @@ for (const name of ["latin.woff2", "latin-ext.woff2"]) {
   const bytes = readFileSync(fp);
   app.page("/" + name, () => new Response(bytes, { contentType: "font/woff2", headers: { "Cache-Control": "private, max-age=86400" } }));
 }
+app.page("/assets/cosmic-logo.svg", () => {
+  const fp = join(pluginDir, "assets", "cosmic-logo.svg");
+  if (!existsSync(fp)) return new Response("not found", { status: 404, contentType: "text/plain" });
+  return new Response(readFileSync(fp), { contentType: "image/svg+xml", headers: { "Cache-Control": "private, max-age=86400" } });
+});
 for (const path of ["/", "/panel"]) app.page(path, () => readFileSync(join(here, "index.html"), "utf8"));
 app.api("/status", () => info());
 app.api("/apply", (x) => {
@@ -364,6 +372,11 @@ app.api("/tools/output-mode", (x) => {
 });
 app.api("/tools/persistent-config", (x) => {
   setPersistentConfig(x || {});
+  const cfg = read(config, null);
+  return { snapshot: getAddonsSnapshot(check(cfg) ? cfg.enabled : true), status: info() };
+});
+app.api("/tools/cosmic-config", (x) => {
+  setCosmicConfig(x || {});
   const cfg = read(config, null);
   return { snapshot: getAddonsSnapshot(check(cfg) ? cfg.enabled : true), status: info() };
 });

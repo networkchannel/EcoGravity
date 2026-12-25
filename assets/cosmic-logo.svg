@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <radialGradient id="nebula" cx="35%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="48%" stop-color="#1e1b4b" />
+      <stop offset="100%" stop-color="#090d1f" />
+    </radialGradient>
+    <radialGradient id="aurora" cx="72%" cy="76%" r="58%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.55" />
+      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#090d1f" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ringA" x1="16" y1="90" x2="112" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.2" />
+      <stop offset="45%" stop-color="#67e8f9" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.35" />
+    </linearGradient>
+    <linearGradient id="ringB" x1="26" y1="30" x2="104" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#818cf8" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.9" />
+    </linearGradient>
+    <linearGradient id="starGrad" x1="42" y1="30" x2="86" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="50%" stop-color="#bae6fd" />
+      <stop offset="100%" stop-color="#6ee7b7" />
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <clipPath id="badge">
+      <circle cx="64" cy="64" r="50" />
+    </clipPath>
+  </defs>
+
+  <!-- Médaillon astral avec marge transparente ~10% -->
+  <circle cx="64" cy="64" r="50" fill="url(#nebula)" />
+  <circle cx="64" cy="64" r="50" fill="url(#aurora)" />
+  <circle cx="64" cy="64" r="50" stroke="#67e8f9" stroke-opacity="0.45" stroke-width="1.8" />
+
+  <!-- Constellation de micro-étoiles -->
+  <g clip-path="url(#badge)">
+    <circle cx="34" cy="36" r="1.5" fill="#e0f2fe" fill-opacity="0.9" />
+    <circle cx="94" cy="34" r="1.3" fill="#a7f3d0" fill-opacity="0.85" />
+    <circle cx="88" cy="92" r="1.6" fill="#bae6fd" fill-opacity="0.85" />
+    <circle cx="38" cy="88" r="1.2" fill="#c4b5fd" fill-opacity="0.8" />
+    <circle cx="50" cy="28" r="0.9" fill="#ffffff" fill-opacity="0.7" />
+    <circle cx="78" cy="100" r="1" fill="#ffffff" fill-opacity="0.65" />
+    <circle cx="28" cy="62" r="1" fill="#a5f3fc" fill-opacity="0.6" />
+    <circle cx="100" cy="66" r="1.1" fill="#6ee7b7" fill-opacity="0.7" />
+  </g>
+
+  <!-- Anneaux orbitaux inclinés -->
+  <ellipse cx="64" cy="64" rx="41" ry="15.5" transform="rotate(-24 64 64)" stroke="url(#ringA)" stroke-width="2.4" />
+  <ellipse cx="64" cy="64" rx="35" ry="13" transform="rotate(34 64 64)" stroke="url(#ringB)" stroke-width="1.8" stroke-dasharray="3 2.5" />
+
+  <!-- Satellites -->
+  <circle cx="97" cy="48" r="4.2" fill="#67e8f9" filter="url(#glow)" />
+  <circle cx="97" cy="48" r="2" fill="#ecfeff" />
+  <circle cx="38" cy="44" r="3.4" fill="#34d399" filter="url(#glow)" />
+  <circle cx="38" cy="44" r="1.4" fill="#ecfdf5" />
+
+  <!-- Étoile astrale centrale à 4 branches -->
+  <path d="M64 31 L71 57 L97 64 L71 71 L64 97 L57 71 L31 64 L57 57 Z" fill="url(#starGrad)" filter="url(#glow)" />
+  <path d="M64 43 L68 60 L85 64 L68 68 L64 85 L60 68 L43 64 L60 60 Z" fill="#ffffff" fill-opacity="0.92" />
+  <circle cx="64" cy="64" r="3.5" fill="#4f46e5" fill-opacity="0.35" />
+</svg>

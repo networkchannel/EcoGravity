@@ -60,8 +60,14 @@ static class Program
                 Policy.Fresh(m,m with {Idle=false})) throw new Exception("Test");
             lines.Add("Règles de déclenchement OK");
             bool hasBundle = Installer.HasEmbeddedBundle();
+            lines.Add($"Version : {Installer.EmbeddedVersion()}");
             lines.Add($"Bundle embarqué : {(hasBundle ? "OK" : "ABSENT")}");
             if (!hasBundle) throw new Exception("EcoGravity.plugin-bundle.zip manquant");
+            bool cLogo = File.Exists(Path.Combine(Settings.PluginDir, "assets", "cosmic-logo.svg"));
+            bool cAgent = File.Exists(Path.Combine(Settings.PluginDir, "agents", "cosmic.md"));
+            bool cRouter = File.Exists(Path.Combine(Settings.PluginDir, "scripts", "eco-cosmic-router.mjs"));
+            var cAddons = Settings.LoadAddons();
+            lines.Add($"Cosmic assets : logo={(cLogo ? "OK" : "ABSENT")}, agent={(cAgent ? "OK" : "ABSENT")}, router={(cRouter ? "OK" : "ABSENT")}, enabled={cAddons.cosmicEnabled}, mode={cAddons.cosmicMode}");
             lines.Add(JsonSerializer.Serialize(Hub.Command("demo")));
             using var hub=Hub.Find() ?? throw new Exception("Antigravity introuvable");
             lines.Add($"Antigravity {hub.Version}");

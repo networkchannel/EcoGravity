@@ -12,8 +12,8 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>AutoCompact</AssemblyName>
     <ApplicationIcon>logo.ico</ApplicationIcon>
-    <Version>2.4.0</Version>
-    <Description>EcoGravity — Suite modulaire d'économie de quota et configurateur pour Antigravity</Description>
+    <Version>2.5.0</Version>
+    <Description>EcoGravity — Suite modulaire d'économie de quota et Cosmic 1.0.0 pour Antigravity</Description>
   </PropertyGroup>
 
   <Target Name="PackPluginBundle" BeforeTargets="PrepareForBuild;BeforeResGen;AssignTargetPaths;PrepareResources;CoreCompile">
@@ -26,13 +26,19 @@
       <_RootFiles Include="$(_RepoRoot)\plugin.json;$(_RepoRoot)\hooks.json;$(_RepoRoot)\notice.cjs" />
       <_ScriptFiles Include="$(_RepoRoot)\scripts\*.mjs;$(_RepoRoot)\scripts\*.ps1" />
       <_PanelFiles Include="$(_RepoRoot)\sidecars\panel\*.mjs;$(_RepoRoot)\sidecars\panel\*.html;$(_RepoRoot)\sidecars\panel\*.json;$(_RepoRoot)\sidecars\panel\*.woff2" />
+      <_AssetFiles Include="$(_RepoRoot)\assets\*.*" />
+      <_AgentFiles Include="$(_RepoRoot)\agents\cosmic.md" />
+      <_SkillCosmicFiles Include="$(_RepoRoot)\skills\cosmic\*.md" />
     </ItemGroup>
     <RemoveDir Directories="$(_StageDir)" />
     <Delete Files="$(_BundleZip)" />
-    <MakeDir Directories="$(_StageDir);$(_StageDir)\scripts;$(_StageDir)\sidecars\panel" />
+    <MakeDir Directories="$(_StageDir);$(_StageDir)\scripts;$(_StageDir)\sidecars\panel;$(_StageDir)\assets;$(_StageDir)\agents;$(_StageDir)\skills\cosmic" />
     <Copy SourceFiles="@(_RootFiles)" DestinationFolder="$(_StageDir)" />
     <Copy SourceFiles="@(_ScriptFiles)" DestinationFolder="$(_StageDir)\scripts" />
     <Copy SourceFiles="@(_PanelFiles)" DestinationFolder="$(_StageDir)\sidecars\panel" />
+    <Copy SourceFiles="@(_AssetFiles)" DestinationFolder="$(_StageDir)\assets" />
+    <Copy SourceFiles="@(_AgentFiles)" DestinationFolder="$(_StageDir)\agents" />
+    <Copy SourceFiles="@(_SkillCosmicFiles)" DestinationFolder="$(_StageDir)\skills\cosmic" />
     <ZipDirectory SourceDirectory="$(_StageDir)" DestinationFile="$(_BundleZip)" Overwrite="true" />
     <ItemGroup>
       <EmbeddedResource Remove="$(_BundleZip)" />

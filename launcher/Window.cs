@@ -381,12 +381,15 @@ sealed class PanelWindow : Form
     readonly EcoButton btnCompactNow, btnReloadAgDash;
 
     // Config controls
-    readonly EcoSwitch swEnabled, swNotify, swPersist, swAutoVerify, swSmartCtx, swMemory, swReadGuard, swAutoReload;
-    readonly Label lblThreshold;
+    readonly EcoSwitch swEnabled, swNotify, swPersist, swAutoVerify, swSmartCtx, swMemory, swReadGuard, swAutoReload, swCosmic;
+    readonly Label lblThreshold, lblCosmicDesc;
     readonly EcoButton[] thresholdPresets = new EcoButton[4];
     readonly EcoButton[] styleButtons = new EcoButton[3];
+    readonly EcoButton[] cosmicModeBtns = new EcoButton[6];
     readonly int[] presetValues = [40, 50, 65, 80];
     readonly string[] styleKeys = ["off", "concis", "caveman"];
+    readonly string[] cosmicKeys = ["auto", "low", "medium", "high", "xhigh", "ultra"];
+    string selectedCosmicMode = "auto";
 
     // Install controls
     readonly Label envAgLabel, envNodeLabel, envPluginLabel, updateStatus, installStatus;
@@ -476,7 +479,7 @@ sealed class PanelWindow : Form
         Font = EcoTheme.MakeFont(9.2f);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new(540, 540);
+        ClientSize = new(540, 636);
         Text = "EcoGravity — Configurateur";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -504,10 +507,16 @@ sealed class PanelWindow : Form
         tabBar.Controls.AddRange([tabDashBtn, tabCfgBtn, tabInstBtn]);
 
         // Containers des 3 pages
-        pageDash = new Panel { Bounds = new(24, 120, 492, 372), BackColor = EcoTheme.Bg };
-        pageCfg = new Panel { Bounds = new(24, 120, 492, 372), BackColor = EcoTheme.Bg, Visible = false };
-        pageInst = new Panel { Bounds = new(24, 120, 492, 372), BackColor = EcoTheme.Bg, Visible = false };
+        pageDash = new Panel { Bounds = new(24, 120, 492, 468), BackColor = EcoTheme.Bg };
+        pageCfg = new Panel { Bounds = new(24, 120, 492, 468), BackColor = EcoTheme.Bg, Visible = false };
+        pageInst = new Panel { Bounds = new(24, 120, 492, 468), BackColor = EcoTheme.Bg, Visible = false };
         Controls.AddRange([pageDash, pageCfg, pageInst]);
+
+        // Pied de page (initialisé tôt pour éviter CS8602 dans les handlers)
+        activity = L(this, "Prêt.", 24, 596, 412, 28, 8.3f, EcoTheme.Text3);
+        var quitBtn = new EcoButton { Text = "Quitter", Bounds = new(442, 594, 74, 28), Kind = EcoButtonKind.Ghost };
+        quitBtn.Click += (_, _) => Quit();
+        Controls.Add(quitBtn);
 
         // ===== PAGE 1 : TABLEAU DE BORD =====
         var ctxCard = new EcoCard { Bounds = new(0, 0, 492, 132) };
@@ -601,6 +610,26 @@ sealed class PanelWindow : Form
         styleCard.Controls.Add(swAutoReload);
         L(styleCard, "au repos (MCP)", 318, 38, 112, 21, 8.2f, EcoTheme.Text3, false, ContentAlignment.MiddleRight);
 
+        var cosmicCard = new EcoCard { Bounds = new(0, 384, 492, 84) };
+        pageCfg.Controls.Add(cosmicCard);
+        var cosmicIcon = new PictureBox { Bounds = new(16, 12, 26, 26), BackColor = Color.Transparent };
+        cosmicIcon.Paint += (_, e) => DrawCosmicIcon(e.Graphics, cosmicIcon.ClientRectangle);
+        cosmicCard.Controls.Add(cosmicIcon);
+        L(cosmicCard, "Cosmic 1.0.0", 48, 10, 120, 18, 9.4f, Color.FromArgb(224, 242, 254), true);
+        lblCosmicDesc = L(cosmicCard, "Auto · Hydrogen → Carbon", 162, 11, 266, 18, 8.1f, Color.FromArgb(165, 243, 252));
+        swCosmic = new EcoSwitch { Location = new(436, 12) };
+        swCosmic.CheckedChanged += (_, _) => SaveAddonsUi();
+        cosmicCard.Controls.Add(swCosmic);
+        string[] cLabels = ["Auto", "Low", "Med", "High", "XHigh", "Ultra"];
+        for (int i = 0; i < 6; i++)
+        {
+            var ck = cosmicKeys[i];
+            var cb = new EcoButton { Text = cLabels[i], Bounds = new(16 + i * 77, 44, 72, 26), Kind = EcoButtonKind.Secondary };
+            cb.Click += (_, _) => SetCosmicMode(ck);
+            cosmicModeBtns[i] = cb;
+            cosmicCard.Controls.Add(cb);
+        }
+
         // ===== PAGE 3 : INSTALLATION =====
         var envCard = new EcoCard { Bounds = new(0, 0, 492, 110) };
         pageInst.Controls.Add(envCard);
@@ -647,12 +676,6 @@ sealed class PanelWindow : Form
         var btnUninstall = new EcoButton { Text = "Retirer", Bounds = new(418, 70, 56, 28), Kind = EcoButtonKind.Danger };
         btnUninstall.Click += (_, _) => UninstallClick();
         sysCard.Controls.AddRange([btnUpdate, btnOpenDir, btnUninstall]);
-
-        // Pied de page
-        activity = L(this, "Prêt.", 24, 500, 412, 28, 8.3f, EcoTheme.Text3);
-        var quitBtn = new EcoButton { Text = "Quitter", Bounds = new(442, 498, 74, 28), Kind = EcoButtonKind.Ghost };
-        quitBtn.Click += (_, _) => Quit();
-        Controls.Add(quitBtn);
 
         // Menu tray enrichi
         var menu = new ContextMenuStrip
@@ -795,11 +818,60 @@ sealed class PanelWindow : Form
         catch { activity.Text = "Impossible d'enregistrer settings.json."; }
     }
 
-    void SaveAddonsUi()
+    static void DrawCosmicIcon(Graphics g, Rectangle r)
+    {
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        var pad = 1;
+        var rect = new Rectangle(pad, pad, r.Width - pad * 2, r.Height - pad * 2);
+        using (var bg = new System.Drawing.Drawing2D.LinearGradientBrush(
+            rect, Color.FromArgb(79, 70, 229), Color.FromArgb(9, 13, 31), 45f))
+            g.FillEllipse(bg, rect);
+        using (var border = new Pen(Color.FromArgb(140, 103, 232, 249), 1.2f))
+            g.DrawEllipse(border, rect);
+        var state = g.Save();
+        g.TranslateTransform(r.Width / 2f, r.Height / 2f);
+        g.RotateTransform(-24f);
+        using (var orbit = new Pen(Color.FromArgb(200, 103, 232, 249), 1.2f))
+            g.DrawEllipse(orbit, -10.5f, -4f, 21f, 8f);
+        g.Restore(state);
+        float cx = r.Width / 2f, cy = r.Height / 2f;
+        var star = new PointF[]
+        {
+            new(cx, cy - 7.5f), new(cx + 2.1f, cy - 2.1f),
+            new(cx + 7.5f, cy), new(cx + 2.1f, cy + 2.1f),
+            new(cx, cy + 7.5f), new(cx - 2.1f, cy + 2.1f),
+            new(cx - 7.5f, cy), new(cx - 2.1f, cy - 2.1f)
+        };
+        using (var sb = new SolidBrush(Color.FromArgb(240, 249, 255)))
+            g.FillPolygon(sb, star);
+        using (var sat = new SolidBrush(Color.FromArgb(52, 211, 153)))
+            g.FillEllipse(sat, r.Width - 7, 3, 4, 4);
+    }
+
+    static string CosmicDesc(string mode) => mode switch
+    {
+        "low" => "Éclair · Hydrogen Low + flash_lite",
+        "medium" => "Équilibré · Helium Medium + flash",
+        "high" => "Précision · Neon High + Helium",
+        "xhigh" => "Approfondi · Neon XHigh / Carbon",
+        "ultra" => "Ultra · Orchestrator Carbon + Helium",
+        _ => "Auto · Hydrogen → Carbon selon la tâche"
+    };
+
+    void SetCosmicMode(string mode)
+    {
+        selectedCosmicMode = mode;
+        swCosmic.Checked = true;
+        SaveAddonsUi(forceCosmicEnabled: true);
+    }
+
+    void SaveAddonsUi(bool? forceCosmicEnabled = null)
     {
         if (syncingUi) return;
         try
         {
+            var cosmicOn = forceCosmicEnabled ?? swCosmic.Checked;
+            var cosmicMode = selectedCosmicMode;
             Settings.PatchAddons(obj =>
             {
                 Settings.SetNestedEnabled(obj, "persistentMode", swPersist.Checked);
@@ -808,8 +880,16 @@ sealed class PanelWindow : Form
                 Settings.SetNestedEnabled(obj, "projectMemory", swMemory.Checked);
                 Settings.SetNestedEnabled(obj, "readGuard", swReadGuard.Checked);
                 obj["autoReload"] = swAutoReload.Checked;
+                var cObj = obj["cosmic"] as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
+                cObj["enabled"] = cosmicOn;
+                cObj["mode"] = cosmicMode;
+                if (cObj["customIdentity"] == null) cObj["customIdentity"] = true;
+                if (cObj["showBadge"] == null) cObj["showBadge"] = true;
+                obj["cosmic"] = cObj;
             });
-            activity.Text = "Modules enregistrés et appliqués à chaud.";
+            var snap = Settings.LoadAddons();
+            Settings.SyncCosmicRule(snap.cosmicEnabled, snap.cosmicIdentity);
+            activity.Text = "Modules et Cosmic enregistrés à chaud.";
             Reload();
         }
         catch { activity.Text = "Impossible d'enregistrer addons.json."; }
@@ -1026,11 +1106,22 @@ sealed class PanelWindow : Form
             swMemory.Checked = addons.projectMemory;
             swReadGuard.Checked = addons.readGuard;
             swAutoReload.Checked = addons.autoReload;
+            swCosmic.Checked = addons.cosmicEnabled;
+            selectedCosmicMode = addons.cosmicMode;
+            for (int i = 0; i < cosmicKeys.Length; i++)
+                cosmicModeBtns[i].Active = cosmicKeys[i] == addons.cosmicMode;
+            var cSt = Settings.LoadCosmicState();
+            lblCosmicDesc.Text = !addons.cosmicEnabled
+                ? "En pause — active le switch"
+                : (addons.cosmicMode == "auto" && cSt.turnsRouted > 0
+                    ? $"Auto → {cSt.resolvedLevel.ToUpperInvariant()} ({cSt.turnsRouted} tours)"
+                    : CosmicDesc(addons.cosmicMode));
             for (int i = 0; i < styleKeys.Length; i++)
                 styleButtons[i].Active = styleKeys[i] == addons.outputMode;
 
             var activeNames = new List<string>();
             if (cfg.enabled) activeNames.Add("AutoCompact");
+            if (addons.cosmicEnabled) activeNames.Add($"Cosmic ({addons.cosmicMode})");
             if (addons.persistentMode) activeNames.Add("Persistent");
             if (addons.autoVerify) activeNames.Add("Auto-Verify");
             if (addons.smartContext) activeNames.Add("Smart Context");
