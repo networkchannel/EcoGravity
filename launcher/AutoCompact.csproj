@@ -12,7 +12,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>AutoCompact</AssemblyName>
     <ApplicationIcon>logo.ico</ApplicationIcon>
-    <Version>2.5.3</Version>
+    <Version>2.5.4</Version>
     <Description>EcoGravity — Suite modulaire d'économie de quota et Cosmic Optimizer pour Antigravity</Description>
   </PropertyGroup>
 

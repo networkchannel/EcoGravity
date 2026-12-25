@@ -15,6 +15,10 @@ irm https://raw.githubusercontent.com/networkchannel/EcoGravity/main/install.ps1
 ```
 Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` si absents, vérifie la signature **SHA-256** de `AutoCompact.exe` et ouvre le configurateur.
 
+## Nouveautés v2.5.4 — Routage Cosmic Optimizer sans biais de longueur
+
+- Refonte de `classifyCosmicLevel` (`scripts/eco-cosmic-router.mjs`) : zéro bonus pour la longueur brute ou le nombre de puces, séparation consigne / texte collé (blocs de code et citations ignorés), détection des tâches simples (`traduis`, `résume`, `corrige les fautes`, `trie`, etc.) forcées en `low`, et niveaux `high` / `xhigh` / `ultra` réservés à la complexité technique réelle.
+
 ## Nouveautés v2.5.3 — Renommage en Cosmic Optimizer
 
 - Renommage complet de **Cosmic 1.0.0** en **Cosmic Optimizer** dans le panneau Sidecar, la barre d’outils, le Launcher Windows, le Tray, l’agent, le skill `/cosmic`, le routeur et la règle d’identité.
