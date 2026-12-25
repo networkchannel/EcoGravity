@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Cosmic 1.0.0</title>
+<script src="/preload.js"></script>
+<style>
+:root {
+  --bg: #12131c;
+  --surface: #181a27;
+  --surface-hover: #202336;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-astral: rgba(103, 232, 249, 0.42);
+  --fg: #f0f9ff;
+  --fg-2: #a8b3c7;
+  --fg-3: #6f7c94;
+  --cyan: #67e8f9;
+  --indigo: #6366f1;
+  --emerald: #34d399;
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(120% 80% at 92% 0%, rgba(16, 185, 129, 0.14) 0%, rgba(18, 19, 28, 0) 55%),
+    radial-gradient(110% 90% at 0% 0%, rgba(79, 70, 229, 0.24) 0%, rgba(18, 19, 28, 0) 60%),
+    var(--bg);
+  color: var(--fg);
+  font: 13.5px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+.wrap {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 16px 14px 20px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.logo {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.35));
+}
+.head-copy { flex: 1; min-width: 0; }
+.head-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(103, 232, 249, 0.14);
+  border: 1px solid rgba(103, 232, 249, 0.35);
+  color: #a5f3fc;
+}
+.badge.is-off {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: var(--border);
+  color: var(--fg-2);
+}
+.sub { display: block; font-size: 11px; color: var(--fg-2); margin-top: 2px; }
+.switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #2b3042;
+  border: 1px solid var(--border);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.slider::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  transition: transform 0.15s ease;
+}
+.switch input:checked + .slider {
+  background: linear-gradient(135deg, #4f46e5, #06b6d4);
+  border-color: rgba(103, 232, 249, 0.65);
+}
+.switch input:checked + .slider::before {
+  transform: translateX(16px);
+  background: #ffffff;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.mode-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(24, 26, 39, 0.85);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+.mode-btn:hover {
+  background: var(--surface-hover);
+  border-color: rgba(103, 232, 249, 0.4);
+}
+.mode-btn:active { transform: scale(0.99); }
+.mode-btn.is-active {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.34), rgba(6, 182, 212, 0.22));
+  border-color: var(--border-astral);
+  box-shadow: 0 0 16px rgba(6, 182, 212, 0.16);
+}
+.mode-left { min-width: 0; }
+.mode-top { display: flex; align-items: center; gap: 6px; }
+.mode-name { font-size: 13px; font-weight: 700; color: var(--fg); }
+.mode-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.3);
+}
+.mode-desc { font-size: 11px; color: var(--fg-2); margin-top: 2px; }
+.mode-check {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cyan);
+  opacity: 0;
+  flex-shrink: 0;
+}
+.mode-btn.is-active .mode-check { opacity: 1; }
+.meta-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 17, 29, 0.72);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--fg-2);
+  margin-bottom: 10px;
+}
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.meta-row + .meta-row { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.toggles { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--fg-2); cursor: pointer; }
+.chk input { accent-color: #22d3ee; }
+.foot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(24, 26, 39, 0.65);
+  color: var(--fg-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.foot-btn:hover { color: var(--fg); border-color: rgba(103, 232, 249, 0.4); }
+.note {
+  margin: 8px 0 0;
+  font-size: 10.5px;
+  color: var(--fg-3);
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <svg class="logo" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="cn" cx="35%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#4f46e5"/><stop offset="48%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d1f"/>
+        </radialGradient>
+        <radialGradient id="ca" cx="72%" cy="76%" r="58%">
+          <stop offset="0%" stop-color="#10b981" stop-opacity="0.55"/><stop offset="55%" stop-color="#06b6d4" stop-opacity="0.22"/><stop offset="100%" stop-color="#090d1f" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="cr" x1="16" y1="90" x2="112" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.2"/><stop offset="45%" stop-color="#67e8f9" stop-opacity="0.95"/><stop offset="100%" stop-color="#34d399" stop-opacity="0.35"/>
+        </linearGradient>
+        <linearGradient id="cs" x1="42" y1="30" x2="86" y2="96" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#6ee7b7"/>
+        </linearGradient>
+      </defs>
+      <circle cx="64" cy="64" r="50" fill="url(#cn)"/>
+      <circle cx="64" cy="64" r="50" fill="url(#ca)"/>
+      <circle cx="64" cy="64" r="50" stroke="#67e8f9" stroke-opacity="0.5" stroke-width="2"/>
+      <ellipse cx="64" cy="64" rx="41" ry="15.5" transform="rotate(-24 64 64)" stroke="url(#cr)" stroke-width="2.6"/>
+      <ellipse cx="64" cy="64" rx="35" ry="13" transform="rotate(34 64 64)" stroke="#a78bfa" stroke-opacity="0.7" stroke-width="1.8" stroke-dasharray="3 2.5"/>
+      <circle cx="97" cy="48" r="4.2" fill="#67e8f9"/>
+      <circle cx="38" cy="44" r="3.4" fill="#34d399"/>
+      <path d="M64 31 L71 57 L97 64 L71 71 L64 97 L57 71 L31 64 L57 57 Z" fill="url(#cs)"/>
+    </svg>
+    <div class="head-copy">
+      <div class="head-row">
+        <h1 class="title">Cosmic 1.0.0</h1>
+        <span class="badge" id="badge">Auto</span>
+      </div>
+      <span class="sub">Basé sur les modèles Gemini · optimisé par EcoGravity</span>
+    </div>
+    <label class="switch" title="Activer Cosmic 1.0.0 à chaud">
+      <input type="checkbox" id="sw-enabled">
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <div class="list" id="mode-list" role="radiogroup" aria-label="Niveau de réflexion Cosmic">
+    <button type="button" class="mode-btn" data-mode="auto">
+      <div class="mode-left">
+        <div class="mode-top"><span class="mode-name">✦ Auto</span><span class="mode-tag">Recommandé</span></div>
+        <div class="mode-desc">Bascule automatiquement selon la demande (0 jeton, &lt; 2 ms)</div>
+      </div>
+      <span class="mode-check">✓</span>
+    </button>
+    <button type="button" class="mode-btn" data-mode="low">
+      <div class="mode-left">
+        <div class="mode-top"><span class="mode-name">Low · Éclair</span></div>
+        <div class="mode-desc">Gemini Hydrogen (Low) · flash_lite — réponses directes</div>
+      </div>
+      <span class="mode-check">✓</span>
+    </button>
+    <button type="button" class="mode-btn" data-mode="medium">
+      <div class="mode-left">
+        <div class="mode-top"><span class="mode-name">Medium · Équilibré</span></div>
+        <div class="mode-desc">Gemini Helium (Medium) · flash — quotidien rapide</div>
+      </div>
+      <span class="mode-check">✓</span>
+    </button>
+    <button type="button" class="mode-btn" data-mode="high">
+      <div class="mode-left">
+        <div class="mode-top"><span class="mode-name">High · Précision</span></div>
+        <div class="mode-desc">Gemini Neon (High) · Gemini Helium (Medium)</div>
+      </div>
+      <span class="mode-check">✓</span>
+    </button>
+    <button type="button" class="mode-btn" data-mode="xhigh">
+      <div class="mode-left">
+        <div class="mode-top"><span class="mode-name">XHigh · Approfondi</span></div>
+        <div class="mode-desc">Gemini Neon (XHigh) / Carbon (High) — sécurité &amp; perf</div>
+      </div>
+      <span class="mode-check">✓</span>
+    </button>
+    <button type="button" class="mode-btn" data-mode="ultra">
+      <div class="mode-left">
+        <div class="mode-top"><span class="mode-name">Ultra · Cosmic Ultra</span></div>
+        <div class="mode-desc">Orchestrator (Carbon) — parallélisation &amp; double vérif</div>
+      </div>
+      <span class="mode-check">✓</span>
+    </button>
+  </div>
+
+  <div class="meta-card">
+    <div class="meta-row">
+      <span id="last-route">Dernier routage : en attente</span>
+      <span id="turns">0 tour</span>
+    </div>
+    <div class="meta-row">
+      <div class="toggles">
+        <label class="chk"><input type="checkbox" id="chk-identity"> Identité Cosmic</label>
+        <label class="chk"><input type="checkbox" id="chk-badge"> Badge en chat</label>
+      </div>
+    </div>
+  </div>
+
+  <a class="foot-btn" href="/panel">Ouvrir le panneau complet EcoGravity</a>
+  <p class="note">Appliqué à chaud sans redémarrer Antigravity.</p>
+</div>
+
+<script>
+const LABELS = { auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'XHigh', ultra: 'Ultra' };
+const el = (id) => document.getElementById(id);
+let busy = false;
+let initialUiVersion = null;
+let initialBootId = null;
+
+async function post(path, data = {}) {
+  const fetcher = typeof window.sidecar?.fetch === 'function'
+    ? window.sidecar.fetch.bind(window.sidecar)
+    : window.fetch.bind(window);
+  const res = await fetcher(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+function render(x) {
+  const cfg = x?.cosmic || { enabled: false, mode: 'auto', customIdentity: true, showBadge: true };
+  const st = x?.cosmicState || { resolvedLevel: 'medium', reason: '', turnsRouted: 0 };
+  const mode = LABELS[cfg.mode] ? cfg.mode : 'auto';
+  const resolved = LABELS[st.resolvedLevel] ? st.resolvedLevel : 'medium';
+
+  if (!busy) {
+    el('sw-enabled').checked = Boolean(cfg.enabled);
+    el('chk-identity').checked = cfg.customIdentity !== false;
+    el('chk-badge').checked = cfg.showBadge !== false;
+  }
+
+  const badge = el('badge');
+  badge.classList.toggle('is-off', !cfg.enabled);
+  if (!cfg.enabled) badge.textContent = 'En pause';
+  else if (mode === 'auto') badge.textContent = st.turnsRouted > 0 ? `Auto → ${LABELS[resolved]}` : 'Auto';
+  else badge.textContent = LABELS[mode];
+
+  document.querySelectorAll('#mode-list .mode-btn').forEach((btn) => {
+    const active = cfg.enabled && btn.dataset.mode === mode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-checked', String(active));
+  });
+
+  const n = Number(st.turnsRouted) || 0;
+  el('last-route').textContent = n > 0
+    ? `Dernier : ${LABELS[resolved]}${st.reason ? ' (' + st.reason + ')' : ''}`
+    : 'Dernier routage : en attente';
+  el('turns').textContent = `${n} tour${n > 1 ? 's' : ''}`;
+
+  if (initialUiVersion === null && x?.uiVersion) initialUiVersion = x.uiVersion;
+  if (initialBootId === null && x?.bootId) initialBootId = x.bootId;
+  if ((x?.uiVersion && initialUiVersion && x.uiVersion !== initialUiVersion)
+    || (x?.bootId && initialBootId && x.bootId !== initialBootId)) {
+    location.reload();
+  }
+}
+
+async function save(patch) {
+  if (busy) return;
+  busy = true;
+  try {
+    const res = await post('/tools/cosmic-config', patch);
+    if (res?.status) render(res.status);
+  } catch { }
+  finally { busy = false; }
+}
+
+async function refresh() {
+  try {
+    const st = await post('/status');
+    render(st);
+  } catch { }
+}
+
+el('sw-enabled').addEventListener('change', (ev) => save({ enabled: ev.target.checked }));
+el('chk-identity').addEventListener('change', (ev) => save({ customIdentity: ev.target.checked }));
+el('chk-badge').addEventListener('change', (ev) => save({ showBadge: ev.target.checked }));
+document.querySelectorAll('#mode-list .mode-btn').forEach((btn) => {
+  btn.addEventListener('click', () => save({ enabled: true, mode: btn.dataset.mode }));
+});
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

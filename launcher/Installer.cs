@@ -187,6 +187,8 @@ static class Installer
         Directory.CreateDirectory(Settings.PluginDir);
         var hooksPath = Path.Combine(Settings.PluginDir, "hooks.json");
         var oldHooks = File.Exists(hooksPath) ? File.ReadAllText(hooksPath) : "";
+        var sidecarPath = Path.Combine(Settings.PluginDir, "sidecars", "panel", "sidecar.json");
+        var oldSidecar = File.Exists(sidecarPath) ? File.ReadAllText(sidecarPath) : "";
 
         using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
         foreach (var entry in archive.Entries)
@@ -205,7 +207,9 @@ static class Installer
         }
 
         var newHooks = File.Exists(hooksPath) ? File.ReadAllText(hooksPath) : "";
-        hooksChanged = !string.Equals(oldHooks, newHooks, StringComparison.Ordinal);
+        var newSidecar = File.Exists(sidecarPath) ? File.ReadAllText(sidecarPath) : "";
+        hooksChanged = !string.Equals(oldHooks, newHooks, StringComparison.Ordinal)
+            || !string.Equals(oldSidecar, newSidecar, StringComparison.Ordinal);
         return true;
     }
 

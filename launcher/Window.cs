@@ -375,10 +375,14 @@ sealed class PanelWindow : Form
     readonly Panel pageDash, pageCfg, pageInst;
 
     // Dashboard controls
-    readonly Label threadTitle, headline, note, dashModulesSummary, dashReloadLabel;
+    readonly Label threadTitle, headline, note, dashModulesSummary, dashReloadLabel, dashCosmicSub;
     readonly EcoMeter meter;
     readonly EcoCard dashReloadCard;
-    readonly EcoButton btnCompactNow, btnReloadAgDash;
+    readonly EcoButton btnCompactNow, btnReloadAgDash, btnDashCosmic;
+    readonly ContextMenuStrip cosmicDashMenu;
+    readonly ToolStripMenuItem[] trayCosmicItems = new ToolStripMenuItem[6];
+    readonly ToolStripMenuItem[] dashCosmicItems = new ToolStripMenuItem[6];
+    ToolStripMenuItem? trayCosmicToggle, dashCosmicToggle;
 
     // Config controls
     readonly EcoSwitch swEnabled, swNotify, swPersist, swAutoVerify, swSmartCtx, swMemory, swReadGuard, swAutoReload, swCosmic;
@@ -528,28 +532,60 @@ sealed class PanelWindow : Form
         ctxCard.Controls.Add(meter);
         note = L(ctxCard, "Ouvre une conversation dans Antigravity pour suivre le contexte.", 18, 92, 456, 26, 8.6f, EcoTheme.Text2);
 
-        dashReloadCard = new EcoCard { Bounds = new(0, 146, 492, 58), Visible = false };
+        dashReloadCard = new EcoCard { Bounds = new(0, 144, 492, 54), Visible = false };
         pageDash.Controls.Add(dashReloadCard);
-        dashReloadLabel = L(dashReloadCard, "Rechargement d’Antigravity conseillé.", 18, 10, 310, 38, 8.8f, EcoTheme.Warn, true);
-        btnReloadAgDash = new EcoButton { Text = "Recharger", Bounds = new(346, 13, 128, 32), Kind = EcoButtonKind.Primary };
+        dashReloadLabel = L(dashReloadCard, "Rechargement d’Antigravity conseillé.", 18, 8, 310, 38, 8.8f, EcoTheme.Warn, true);
+        btnReloadAgDash = new EcoButton { Text = "Recharger", Bounds = new(346, 11, 128, 32), Kind = EcoButtonKind.Primary };
         btnReloadAgDash.Click += async (_, _) => await RestartAntigravityUi();
         dashReloadCard.Controls.Add(btnReloadAgDash);
 
-        var modCard = new EcoCard { Bounds = new(0, 218, 492, 84) };
+        var dashCosmicCard = new EcoCard { Bounds = new(0, 210, 492, 68) };
+        pageDash.Controls.Add(dashCosmicCard);
+        var dashCosmicIcon = new PictureBox { Bounds = new(16, 18, 32, 32), BackColor = Color.Transparent };
+        dashCosmicIcon.Paint += (_, e) => DrawCosmicIcon(e.Graphics, dashCosmicIcon.ClientRectangle);
+        dashCosmicCard.Controls.Add(dashCosmicIcon);
+        L(dashCosmicCard, "Cosmic 1.0.0", 58, 13, 180, 22, 10f, Color.FromArgb(224, 242, 254), true);
+        dashCosmicSub = L(dashCosmicCard, "Auto · Hydrogen → Carbon", 58, 34, 256, 20, 8.4f, Color.FromArgb(165, 243, 252));
+
+        cosmicDashMenu = new ContextMenuStrip
+        {
+            Renderer = new EcoMenuRenderer(),
+            ShowImageMargin = true,
+            BackColor = EcoTheme.Surface,
+            ForeColor = EcoTheme.Text,
+            Font = EcoTheme.MakeFont(9.1f)
+        };
+        string[] cMenuLabels = ["✦ Auto (Recommandé)", "Low — Éclair (Hydrogen Low)", "Medium — Équilibré (Helium Med)", "High — Précision (Neon High)", "XHigh — Approfondi (Neon XHigh)", "Ultra — Cosmic Ultra (Carbon)"];
+        for (int i = 0; i < 6; i++)
+        {
+            var ck = cosmicKeys[i];
+            var di = new ToolStripMenuItem(cMenuLabels[i], null, (_, _) => SetCosmicMode(ck));
+            dashCosmicItems[i] = di;
+            cosmicDashMenu.Items.Add(di);
+        }
+        cosmicDashMenu.Items.Add(new ToolStripSeparator());
+        dashCosmicToggle = new ToolStripMenuItem("Mettre Cosmic en pause", null, (_, _) => ToggleCosmicEnabled());
+        cosmicDashMenu.Items.Add(dashCosmicToggle);
+
+        btnDashCosmic = new EcoButton { Text = "Auto ▾", Bounds = new(324, 18, 150, 32), Kind = EcoButtonKind.Secondary };
+        btnDashCosmic.Click += (_, _) => cosmicDashMenu.Show(btnDashCosmic, new Point(0, btnDashCosmic.Height + 2));
+        dashCosmicCard.Controls.Add(btnDashCosmic);
+
+        var modCard = new EcoCard { Bounds = new(0, 290, 492, 82) };
         pageDash.Controls.Add(modCard);
         L(modCard, "Protections actives", 18, 14, 220, 20, 9.8f, EcoTheme.Text, true);
         dashModulesSummary = L(modCard, "Chargement…", 18, 38, 456, 34, 8.6f, EcoTheme.Text2);
 
-        btnCompactNow = new EcoButton { Text = "Compresser maintenant", Bounds = new(0, 318, 198, 36), Kind = EcoButtonKind.Primary };
+        btnCompactNow = new EcoButton { Text = "Compresser maintenant", Bounds = new(0, 388, 198, 36), Kind = EcoButtonKind.Primary };
         btnCompactNow.Click += async (_, _) =>
         {
             if (current == null || !current.Valid) { activity.Text = "Aucune discussion active à compresser."; return; }
             var ok = await watch.Send(current, true);
             activity.Text = ok ? "Compression envoyée." : "Compression non disponible (fil occupé ou verrouillé).";
         };
-        var btnReloadDash2 = new EcoButton { Text = "Recharger Antigravity", Bounds = new(210, 318, 166, 36), Kind = EcoButtonKind.Secondary };
+        var btnReloadDash2 = new EcoButton { Text = "Recharger Antigravity", Bounds = new(210, 388, 166, 36), Kind = EcoButtonKind.Secondary };
         btnReloadDash2.Click += async (_, _) => await RestartAntigravityUi();
-        var btnGotoCfg = new EcoButton { Text = "Régler", Bounds = new(388, 318, 104, 36), Kind = EcoButtonKind.Ghost };
+        var btnGotoCfg = new EcoButton { Text = "Régler", Bounds = new(388, 388, 104, 36), Kind = EcoButtonKind.Ghost };
         btnGotoCfg.Click += (_, _) => SwitchTab("cfg");
         pageDash.Controls.AddRange([btnCompactNow, btnReloadDash2, btnGotoCfg]);
 
@@ -687,6 +723,22 @@ sealed class PanelWindow : Form
             Font = EcoTheme.MakeFont(9.2f)
         };
         menu.Items.Add("Ouvrir le configurateur", null, (_, _) => Restore());
+        var trayCosmicMenu = new ToolStripMenuItem("Cosmic 1.0.0")
+        {
+            ForeColor = EcoTheme.Text,
+            BackColor = EcoTheme.Surface
+        };
+        for (int i = 0; i < 6; i++)
+        {
+            var ck = cosmicKeys[i];
+            var ti = new ToolStripMenuItem(cMenuLabels[i], null, (_, _) => SetCosmicMode(ck));
+            trayCosmicItems[i] = ti;
+            trayCosmicMenu.DropDownItems.Add(ti);
+        }
+        trayCosmicMenu.DropDownItems.Add(new ToolStripSeparator());
+        trayCosmicToggle = new ToolStripMenuItem("Mettre Cosmic en pause", null, (_, _) => ToggleCosmicEnabled());
+        trayCosmicMenu.DropDownItems.Add(trayCosmicToggle);
+        menu.Items.Add(trayCosmicMenu);
         menu.Items.Add("Compresser maintenant", null, async (_, _) =>
         {
             if (current != null && current.Valid) await watch.Send(current, true);
@@ -857,6 +909,13 @@ sealed class PanelWindow : Form
         "ultra" => "Ultra · Orchestrator Carbon + Helium",
         _ => "Auto · Hydrogen → Carbon selon la tâche"
     };
+
+    void ToggleCosmicEnabled()
+    {
+        var next = !swCosmic.Checked;
+        swCosmic.Checked = next;
+        SaveAddonsUi(forceCosmicEnabled: next);
+    }
 
     void SetCosmicMode(string mode)
     {
@@ -1111,11 +1170,32 @@ sealed class PanelWindow : Form
             for (int i = 0; i < cosmicKeys.Length; i++)
                 cosmicModeBtns[i].Active = cosmicKeys[i] == addons.cosmicMode;
             var cSt = Settings.LoadCosmicState();
+            var cLabel = addons.cosmicMode switch
+            {
+                "low" => "Low",
+                "medium" => "Medium",
+                "high" => "High",
+                "xhigh" => "XHigh",
+                "ultra" => "Ultra",
+                _ => "Auto"
+            };
             lblCosmicDesc.Text = !addons.cosmicEnabled
                 ? "En pause — active le switch"
                 : (addons.cosmicMode == "auto" && cSt.turnsRouted > 0
                     ? $"Auto → {cSt.resolvedLevel.ToUpperInvariant()} ({cSt.turnsRouted} tours)"
                     : CosmicDesc(addons.cosmicMode));
+            btnDashCosmic.Text = addons.cosmicEnabled ? $"{cLabel} ▾" : "En pause ▾";
+            dashCosmicSub.Text = lblCosmicDesc.Text;
+            for (int i = 0; i < cosmicKeys.Length; i++)
+            {
+                var isCur = addons.cosmicEnabled && cosmicKeys[i] == addons.cosmicMode;
+                if (dashCosmicItems[i] != null) dashCosmicItems[i].Checked = isCur;
+                if (trayCosmicItems[i] != null) trayCosmicItems[i].Checked = isCur;
+            }
+            if (dashCosmicToggle != null)
+                dashCosmicToggle.Text = addons.cosmicEnabled ? "Mettre Cosmic en pause" : "Activer Cosmic 1.0.0";
+            if (trayCosmicToggle != null)
+                trayCosmicToggle.Text = addons.cosmicEnabled ? "Mettre Cosmic en pause" : "Activer Cosmic 1.0.0";
             for (int i = 0; i < styleKeys.Length; i++)
                 styleButtons[i].Active = styleKeys[i] == addons.outputMode;
 

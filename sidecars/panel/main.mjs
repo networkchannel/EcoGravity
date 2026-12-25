@@ -55,13 +55,13 @@ function fileStamp(files) {
 
 const bootId = `${Date.now()}-${process.pid}`;
 const codeFiles = [join(here, "main.mjs"), join(here, "addons.mjs")];
-const uiFiles = [join(here, "index.html"), join(pluginDir, "plugin.json")];
+const uiFiles = [join(here, "index.html"), join(here, "cosmic.html"), join(pluginDir, "plugin.json")];
 const initialCodeStamp = fileStamp(codeFiles);
 let lastAutoLaunchAt = 0;
 
 function getVersion() {
   const manifest = read(join(pluginDir, "plugin.json"), null);
-  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.4.0";
+  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.5.1";
 }
 
 function getHooksActive() {
@@ -340,6 +340,7 @@ app.page("/assets/cosmic-logo.svg", () => {
   return new Response(readFileSync(fp), { contentType: "image/svg+xml", headers: { "Cache-Control": "private, max-age=86400" } });
 });
 for (const path of ["/", "/panel"]) app.page(path, () => readFileSync(join(here, "index.html"), "utf8"));
+app.page("/cosmic", () => readFileSync(join(here, "cosmic.html"), "utf8"));
 app.api("/status", () => info());
 app.api("/apply", (x) => {
   if (!check(x)) throw new Error("Paramètres invalides");
