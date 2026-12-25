@@ -1,13 +1,13 @@
 ---
 name: cosmic
 description: >-
-  Consulter ou piloter à chaud le mode Cosmic 1.0.0 d'EcoGravity (auto, low,
+  Consulter ou piloter à chaud le mode Cosmic Optimizer d'EcoGravity (auto, low,
   medium, high, xhigh, ultra, on, off) basé sur les modèles Gemini.
 ---
 
-# Skill `/cosmic` — Pilotage de Cosmic 1.0.0
+# Skill `/cosmic` — Pilotage de Cosmic Optimizer
 
-Permet de consulter l'état du routeur **Cosmic 1.0.0** ou de basculer son niveau de réflexion à chaud dans `%LOCALAPPDATA%\AutoCompact-AG\addons.json` (sans redémarrer Antigravity).
+Permet de consulter l'état du routeur **Cosmic Optimizer** ou de basculer son niveau de réflexion à chaud dans `%LOCALAPPDATA%\AutoCompact-AG\addons.json` (sans redémarrer Antigravity).
 
 ## Fichiers clés
 - Config : `%LOCALAPPDATA%\AutoCompact-AG\addons.json` (clé `cosmic`: `{ enabled, mode, customIdentity, showBadge }`)

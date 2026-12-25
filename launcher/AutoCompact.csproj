@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -12,8 +12,8 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>AutoCompact</AssemblyName>
     <ApplicationIcon>logo.ico</ApplicationIcon>
-    <Version>2.5.2</Version>
-    <Description>EcoGravity — Suite modulaire d'économie de quota et Cosmic 1.0.0 pour Antigravity</Description>
+    <Version>2.5.3</Version>
+    <Description>EcoGravity — Suite modulaire d'économie de quota et Cosmic Optimizer pour Antigravity</Description>
   </PropertyGroup>
 
   <Target Name="PackPluginBundle" BeforeTargets="PrepareForBuild;BeforeResGen;AssignTargetPaths;PrepareResources;CoreCompile">

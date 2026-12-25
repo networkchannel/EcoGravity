@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Net.Http;
 using System.Reflection;
@@ -544,7 +544,7 @@ sealed class PanelWindow : Form
         var dashCosmicIcon = new PictureBox { Bounds = new(16, 18, 32, 32), BackColor = Color.Transparent };
         dashCosmicIcon.Paint += (_, e) => DrawCosmicIcon(e.Graphics, dashCosmicIcon.ClientRectangle);
         dashCosmicCard.Controls.Add(dashCosmicIcon);
-        L(dashCosmicCard, "Cosmic 1.0.0", 58, 13, 180, 22, 10f, Color.FromArgb(224, 242, 254), true);
+        L(dashCosmicCard, "Cosmic Optimizer", 58, 13, 180, 22, 10f, Color.FromArgb(224, 242, 254), true);
         dashCosmicSub = L(dashCosmicCard, "Auto · Hydrogen → Carbon", 58, 34, 256, 20, 8.4f, Color.FromArgb(165, 243, 252));
 
         cosmicDashMenu = new ContextMenuStrip
@@ -651,8 +651,8 @@ sealed class PanelWindow : Form
         var cosmicIcon = new PictureBox { Bounds = new(16, 12, 26, 26), BackColor = Color.Transparent };
         cosmicIcon.Paint += (_, e) => DrawCosmicIcon(e.Graphics, cosmicIcon.ClientRectangle);
         cosmicCard.Controls.Add(cosmicIcon);
-        L(cosmicCard, "Cosmic 1.0.0", 48, 10, 120, 18, 9.4f, Color.FromArgb(224, 242, 254), true);
-        lblCosmicDesc = L(cosmicCard, "Auto · Hydrogen → Carbon", 162, 11, 266, 18, 8.1f, Color.FromArgb(165, 243, 252));
+        L(cosmicCard, "Cosmic Optimizer", 48, 10, 146, 18, 9.4f, Color.FromArgb(224, 242, 254), true);
+        lblCosmicDesc = L(cosmicCard, "Auto · Hydrogen → Carbon", 196, 11, 234, 18, 8.1f, Color.FromArgb(165, 243, 252));
         swCosmic = new EcoSwitch { Location = new(436, 12) };
         swCosmic.CheckedChanged += (_, _) => SaveAddonsUi();
         cosmicCard.Controls.Add(swCosmic);
@@ -723,7 +723,7 @@ sealed class PanelWindow : Form
             Font = EcoTheme.MakeFont(9.2f)
         };
         menu.Items.Add("Ouvrir le configurateur", null, (_, _) => Restore());
-        var trayCosmicMenu = new ToolStripMenuItem("Cosmic 1.0.0")
+        var trayCosmicMenu = new ToolStripMenuItem("Cosmic Optimizer")
         {
             ForeColor = EcoTheme.Text,
             BackColor = EcoTheme.Surface
@@ -1193,9 +1193,9 @@ sealed class PanelWindow : Form
                 if (trayCosmicItems[i] != null) trayCosmicItems[i].Checked = isCur;
             }
             if (dashCosmicToggle != null)
-                dashCosmicToggle.Text = addons.cosmicEnabled ? "Mettre Cosmic en pause" : "Activer Cosmic 1.0.0";
+                dashCosmicToggle.Text = addons.cosmicEnabled ? "Mettre Cosmic en pause" : "Activer Cosmic Optimizer";
             if (trayCosmicToggle != null)
-                trayCosmicToggle.Text = addons.cosmicEnabled ? "Mettre Cosmic en pause" : "Activer Cosmic 1.0.0";
+                trayCosmicToggle.Text = addons.cosmicEnabled ? "Mettre Cosmic en pause" : "Activer Cosmic Optimizer";
             for (int i = 0; i < styleKeys.Length; i++)
                 styleButtons[i].Active = styleKeys[i] == addons.outputMode;
 

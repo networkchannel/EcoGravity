@@ -15,19 +15,23 @@ irm https://raw.githubusercontent.com/networkchannel/EcoGravity/main/install.ps1
 ```
 Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` si absents, vérifie la signature **SHA-256** de `AutoCompact.exe` et ouvre le configurateur.
 
-## Nouveautés v2.5.2 — UI Cosmic 1.0.0 épurée
+## Nouveautés v2.5.3 — Renommage en Cosmic Optimizer
 
-- Refonte visuelle de la carte **Cosmic 1.0.0**, de la barre latérale (`index.html`), du sélecteur toolbar (`cosmic.html`) et du logo astral (`assets/cosmic-logo.svg`) : palette alignée sur EcoGravity, switches réparés, zéro texte de remplissage, options repliées sous `⚙`.
+- Renommage complet de **Cosmic 1.0.0** en **Cosmic Optimizer** dans le panneau Sidecar, la barre d’outils, le Launcher Windows, le Tray, l’agent, le skill `/cosmic`, le routeur et la règle d’identité.
 
-## Nouveautés v2.5.1 — Sélecteurs UI Cosmic 1.0.0
+## Nouveautés v2.5.2 — UI Cosmic Optimizer épurée
 
-- **Bouton `Cosmic 1.0.0` dans la barre d’outils Antigravity** : vue dédiée `/cosmic` (`sidecars/panel/cosmic.html`) avec icône astrale et 6 gros boutons cliquables (`Auto`, `Low`, `Medium`, `High`, `XHigh`, `Ultra`).
-- **Sélecteur rapide `Cosmic 1.0.0 ▾` permanent** dans la barre latérale du panneau EcoGravity (accessible depuis tous les onglets) avec menu popover à chaud.
-- **Launcher Windows (`AutoCompact.exe`)** : carte-bouton `Cosmic 1.0.0` sur le Tableau de bord + sous-menu clic-droit dans l’icône Tray pour changer de niveau en 1 clic.
+- Refonte visuelle de la carte **Cosmic Optimizer**, de la barre latérale (`index.html`), du sélecteur toolbar (`cosmic.html`) et du logo astral (`assets/cosmic-logo.svg`) : palette alignée sur EcoGravity, switches réparés, zéro texte de remplissage, options repliées sous `⚙`.
 
-## Nouveautés v2.5.0 — Cosmic 1.0.0
+## Nouveautés v2.5.1 — Sélecteurs UI Cosmic Optimizer
 
-- **Cosmic 1.0.0** (basé sur les modèles Gemini et optimisé par EcoGravity) :
+- **Bouton `Cosmic Optimizer` dans la barre d’outils Antigravity** : vue dédiée `/cosmic` (`sidecars/panel/cosmic.html`) avec icône astrale et 6 gros boutons cliquables (`Auto`, `Low`, `Medium`, `High`, `XHigh`, `Ultra`).
+- **Sélecteur rapide `Cosmic Optimizer ▾` permanent** dans la barre latérale du panneau EcoGravity (accessible depuis tous les onglets) avec menu popover à chaud.
+- **Launcher Windows (`AutoCompact.exe`)** : carte-bouton `Cosmic Optimizer` sur le Tableau de bord + sous-menu clic-droit dans l’icône Tray pour changer de niveau en 1 clic.
+
+## Nouveautés v2.5.0 — Cosmic Optimizer
+
+- **Cosmic Optimizer** (basé sur les modèles Gemini et optimisé par EcoGravity) :
   - **Icône astrale sur mesure** ([`assets/cosmic-logo.svg`](assets/cosmic-logo.svg)) intégrée dans le manifeste du plugin, la carte héro du panneau Sidecar et le Launcher Windows (`AutoCompact.exe`).
   - **5 niveaux de réflexion + mode `Auto`** (0 jeton, < 2 ms) pilotés à chaud sans redémarrer Antigravity :
 
@@ -41,7 +45,7 @@ Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` 
 | **`ultra`** | Cosmic Ultra | `Orchestrator (Carbon) / Carbon (High)` | `Gemini Helium (High)` |
 
   - **Agent officiel** `agents/cosmic.md` + commande **`/cosmic`** (`skills/cosmic/SKILL.md`) + surcharge ponctuelle `[cosmic:low|medium|high|xhigh|ultra]`.
-  - **Identité custom** synchronisée à chaud (`rules/ecogravity-cosmic.md`) et badge discret en chat (`✦ Cosmic 1.0.0 · Auto → High`).
+  - **Identité custom** synchronisée à chaud (`rules/ecogravity-cosmic.md`) et badge discret en chat (`✦ Cosmic Optimizer · Auto → High`).
   - **Note transparente** : le sélecteur de modèles natif d’Antigravity ne pouvant pas être modifié par un plugin officiel, Cosmic fonctionne proprement par-dessus **Orchestrator** (ou l’agent **Cosmic**) via le hook `eco-cosmic-router.mjs`.
 
 ## Nouveautés v2.4.0

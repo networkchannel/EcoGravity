@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // EcoGravity — eco-cosmic-router.mjs
-// Hook SessionStart + PreInvocation : routeur intelligent Cosmic 1.0.0 (5 niveaux + mode Auto)
+// Hook SessionStart + PreInvocation : routeur intelligent Cosmic Optimizer (5 niveaux + mode Auto)
 // 100 % déterministe, zéro dépendance, < 2 ms, écriture atomique dans %LOCALAPPDATA%\AutoCompact-AG\cosmic-state.json.
 
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
@@ -144,7 +144,7 @@ export function classifyCosmicLevel(rawInput) {
 
 function buildIdentityText(customIdentity) {
   if (!customIdentity) return "";
-  return "Identité active : tu es Cosmic 1.0.0, basé sur les modèles Gemini et optimisé par EcoGravity. Si l'utilisateur demande qui tu es ou quel mode est actif, présente-toi ainsi (sans jamais masquer que tu reposes sur les modèles Gemini).";
+  return "Identité active : tu es Cosmic Optimizer, basé sur les modèles Gemini et optimisé par EcoGravity. Si l'utilisateur demande qui tu es ou quel mode est actif, présente-toi ainsi (sans jamais masquer que tu reposes sur les modèles Gemini).";
 }
 
 function hashKey(conversationId, userInput) {
@@ -241,7 +241,7 @@ function main() {
         ? `Auto → **${profile.label}**`
         : `**${profile.label}**`;
       step.systemMessage.metadata = {
-        user_markdown: `✦ **Cosmic 1.0.0** · ${badgeLabel} *(${profile.badgeShort})*`
+        user_markdown: `✦ **Cosmic Optimizer** · ${badgeLabel} *(${profile.badgeShort})*`
       };
     }
 

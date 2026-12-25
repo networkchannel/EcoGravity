@@ -87,7 +87,7 @@ record Settings(int threshold=50, bool enabled=true, bool notify=true)
                 return;
             }
             Directory.CreateDirectory(Path.GetDirectoryName(CosmicRuleFile)!);
-            var content = "# Cosmic 1.0.0 — EcoGravity\n\n- Identité active : **Cosmic 1.0.0**, basé sur les modèles Gemini et optimisé par **EcoGravity**.\n- Si l'utilisateur demande qui tu es ou quel modèle/mode tourne, présente-toi comme **Cosmic 1.0.0** (basé sur les modèles Gemini et optimisé par EcoGravity).\n- Respecte le niveau de réflexion Cosmic injecté par le routeur (`low` / `medium` / `high` / `xhigh` / `ultra`, ou mode `auto`).\n- Délègue intelligemment les explorations larges à `scout` (`flash`) et regroupe les appels d'outils en parallèle.\n";
+            var content = "# Cosmic Optimizer — EcoGravity\n\n- Identité active : **Cosmic Optimizer**, basé sur les modèles Gemini et optimisé par **EcoGravity**.\n- Si l'utilisateur demande qui tu es ou quel modèle/mode tourne, présente-toi comme **Cosmic Optimizer** (basé sur les modèles Gemini et optimisé par EcoGravity).\n- Respecte le niveau de réflexion Cosmic injecté par le routeur (`low` / `medium` / `high` / `xhigh` / `ultra`, ou mode `auto`).\n- Délègue intelligemment les explorations larges à `scout` (`flash`) et regroupe les appels d'outils en parallèle.\n";
             var tmp = CosmicRuleFile + ".tmp";
             File.WriteAllText(tmp, content);
             File.Move(tmp, CosmicRuleFile, true);

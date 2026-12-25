@@ -449,7 +449,7 @@ export const ADDON_CATALOG = [
   },
   {
     id: "cosmic",
-    name: "Cosmic 1.0.0",
+    name: "Cosmic Optimizer",
     repo: "EcoGravity natif",
     category: "native",
     gain: "Routage 5 niveaux + Auto",
@@ -463,7 +463,7 @@ export const INSTALL_PRESETS = [
     name: "Essentiel",
     badge: "Léger",
     desc: "Impact immédiat sans alourdir le prompt avec des serveurs MCP.",
-    items: ["AutoCompact", "Cosmic 1.0.0", "Persistent Mode", "Auto-Verify", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
+    items: ["AutoCompact", "Cosmic Optimizer", "Persistent Mode", "Auto-Verify", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
     addons: ["cosmic", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify"],
     enableAutoCompact: true,
     outputMode: "concis",
@@ -1494,10 +1494,10 @@ export function syncCosmicRule(cosmicCfg) {
     }
     mkdirSync(PLUGIN_RULES_DIR, { recursive: true });
     const text = [
-      "# Cosmic 1.0.0 — EcoGravity",
+      "# Cosmic Optimizer — EcoGravity",
       "",
-      "- Identité active : **Cosmic 1.0.0**, basé sur les modèles Gemini et optimisé par **EcoGravity**.",
-      "- Si l'utilisateur demande qui tu es ou quel modèle/mode tourne, présente-toi comme **Cosmic 1.0.0** (basé sur les modèles Gemini et optimisé par EcoGravity).",
+      "- Identité active : **Cosmic Optimizer**, basé sur les modèles Gemini et optimisé par **EcoGravity**.",
+      "- Si l'utilisateur demande qui tu es ou quel modèle/mode tourne, présente-toi comme **Cosmic Optimizer** (basé sur les modèles Gemini et optimisé par EcoGravity).",
       "- Respecte le niveau de réflexion Cosmic injecté par le routeur (`low` / `medium` / `high` / `xhigh` / `ultra`, ou mode `auto`).",
       "- Délègue intelligemment les explorations larges à `scout` (`flash`) et regroupe les appels d'outils en parallèle.",
       ""

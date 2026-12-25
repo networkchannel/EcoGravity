@@ -3,7 +3,7 @@
   "args": ["main.mjs"],
   "restart_policy": "always",
   "display_name": "EcoGravity",
-  "description": "Suite d'économie de quota (AutoCompact) et sélecteur Cosmic 1.0.0",
+  "description": "Suite d'économie de quota (AutoCompact) et sélecteur Cosmic Optimizer",
   "has_web_ui": true,
   "agent_permissions": {"allows_user_interactions": false},
   "ui_config": {
@@ -11,7 +11,7 @@
     "views": [
       {"path": "/", "entrypoint":"SIDECAR_UI_ENTRYPOINT_SIDEBAR","title":"EcoGravity","hide_floating_composer":true},
       {"path": "/panel","entrypoint":"SIDECAR_UI_ENTRYPOINT_AUX_PANE","title":"EcoGravity","show_in_toolbar":true},
-      {"path": "/cosmic","entrypoint":"SIDECAR_UI_ENTRYPOINT_AUX_PANE","title":"Cosmic 1.0.0","show_in_toolbar":true}
+      {"path": "/cosmic","entrypoint":"SIDECAR_UI_ENTRYPOINT_AUX_PANE","title":"Cosmic Optimizer","show_in_toolbar":true}
     ]
   }
 }
