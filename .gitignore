@@ -2,7 +2,8 @@ launcher/bin/
 launcher/obj/
 mcp_config.json
 rules/
-agents/
+agents/*
+!agents/cosmic.md
 *.tmp
 *.log
 .DS_Store

@@ -30,8 +30,11 @@ jobs:
         shell: pwsh
         run: |
           foreach ($jf in @('plugin.json', 'hooks.json', 'sidecars\panel\sidecar.json')) {
-            Get-Content $jf -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "JSON invalide : $jf" }
+            try {
+              $null = Get-Content $jf -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
+            } catch {
+              throw "JSON invalide : $jf ($_)"
+            }
           }
           $files = @('notice.cjs') + (Get-ChildItem scripts\*.mjs, sidecars\panel\*.mjs | ForEach-Object { $_.FullName })
           foreach ($f in $files) {
