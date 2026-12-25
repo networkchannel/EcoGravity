@@ -146,6 +146,32 @@ sealed class Hub : IDisposable
         return Decode(id,u);
     }
 
+    public async Task<bool> HasCheckpointSince(string id, int fromStepIndex)
+    {
+        var zero = new { startIndex = 0, endIndexExclusive = 0 };
+        int start = Math.Max(0, fromStepIndex);
+        var u = await Call(Service+"StreamAgentStateUpdates", new {
+            conversationId = id, subscriberId = Guid.NewGuid().ToString(),
+            initialStepsPageBounds = new { startIndex = start, endIndexExclusive = start + 25 },
+            initialGeneratorMetadatasPageBounds = zero,
+            initialExecutorMetadatasPageBounds = zero,
+            trajectoryVerbosity = "CLIENT_TRAJECTORY_VERBOSITY_PROD_UI",
+            disableRehydration = true
+        }, true);
+        var steps = u["mainTrajectoryUpdate"]?["stepsUpdate"]?["steps"]?.AsArray();
+        if (steps == null) return false;
+        foreach (var step in steps)
+        {
+            if (Text(step?["type"]) == "CORTEX_STEP_TYPE_CHECKPOINT" &&
+                Text(step?["status"]) == "CORTEX_STEP_STATUS_DONE" &&
+                step?["error"] == null &&
+                step?["checkpoint"] != null &&
+                !Yes(step?["checkpoint"]?["intentOnly"]))
+                return true;
+        }
+        return false;
+    }
+
     internal static Meter Decode(string id, JsonNode u)
     {
         var tr=u["mainTrajectoryUpdate"];
@@ -162,7 +188,8 @@ sealed class Hub : IDisposable
         bool done=Text(last?["status"])=="CORTEX_STEP_STATUS_DONE" && last?["error"]==null &&
             count>0 && Number(steps?["indices"]?.AsArray().LastOrDefault())==count-1 &&
             kind==Text(tr?["lastStepType"]);
-        bool idle=Yes(u["fullyIdle"]) && new[]{"status","executableStatus","executorLoopStatus"}
+        bool lastBusy=Text(last?["status"]) is "CORTEX_STEP_STATUS_RUNNING" or "CORTEX_STEP_STATUS_PENDING" or "CORTEX_STEP_STATUS_WAITING" or "CORTEX_STEP_STATUS_GENERATING";
+        bool idle=!lastBusy && new[]{"status","executableStatus","executorLoopStatus"}
             .All(k=>Text(u[k])=="CASCADE_RUN_STATUS_IDLE") && u["activeHook"]==null;
         bool checkpoint=done && kind=="CORTEX_STEP_TYPE_CHECKPOINT" && last?["checkpoint"]!=null &&
             !Yes(last?["checkpoint"]?["intentOnly"]);

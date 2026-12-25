@@ -2,7 +2,7 @@
 // Entrée  : %LOCALAPPDATA%\AutoCompact-AG\settings.json  {"enabled":true,"threshold":50,"notify":true}
 //           ~/.gemini/autocompact/tokens.json  {"<conversationId>": {"used": 0, "max": 512000}}  (écrit par le module)
 // Sortie  : ~/.gemini/autocompact/pending-<id>.json  {"prompt": "/compact ..."}  (à envoyer par le module)
-import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -37,6 +37,7 @@ function run(e) {
   let out = {};
 
   if (e.hookEventName === 'PreInvocation') {
+    if (s.floor === 1 && existsSync(join(dir, `pending-${id}.json`))) delete s.floor;
     if (s.lastRatio !== undefined && ratio < s.lastRatio - 0.15) {
       s.start = ratio;
       s.resume = false;
@@ -55,7 +56,7 @@ function run(e) {
     if (s.resume && !annule) {
       write(`pending-${id}.json`, { prompt: REPRISE });
       s.floor = 1;
-    } else if (!annule && e.fullyIdle && e.terminationReason !== 'TERMINAL_CUSTOM_HOOK') {
+    } else if (!annule && e.terminationReason !== 'TERMINAL_CUSTOM_HOOK') {
       if (s.start !== undefined && ratio > s.start) s.growth = [...s.growth, ratio - s.start].slice(-10);
       const tri = [...s.growth].sort((a, b) => a - b);
       const reserve = tri.length >= 3 ? Math.min(0.25, Math.max(0.10, tri[Math.floor(0.8 * (tri.length - 1))])) : RESERVE;

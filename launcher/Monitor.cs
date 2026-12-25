@@ -79,27 +79,68 @@ sealed class Watcher : IDisposable
     {
         foreach(var (id,p) in pending.ToArray()) {
             var elapsed=DateTimeOffset.UtcNow-p.Sent;
-            if (elapsed.TotalMinutes>=4) {
-                pending.Remove(id);
-                Settings.Unmark(id);
-                Report("Résumé non confirmé après 4 min. Vérifie le fil dans Antigravity.");
+            Meter m;
+            try {
+                m=await Client!.Measure(id);
+            } catch (Exception ex) when (ex is InvalidDataException or HttpRequestException or System.Text.Json.JsonException) {
+                if (elapsed.TotalMinutes>=4) {
+                    pending.Remove(id);
+                    Settings.Unmark(id);
+                    Report("Résumé non confirmé après 4 min. Vérifie le fil dans Antigravity.");
+                }
                 continue;
             }
-            if ((await Client!.Read(id))?.State!="RUN_STATE_IDLE") continue;
-            var m=await Client.Measure(id);
-            bool resume=m.Idle && m.Steps>p.Before.Steps && m.Turn!=p.Before.Turn &&
-                (m.Checkpoint || (m.Valid && p.Before.Valid && m.Used<p.Before.Used*0.85m) || m.AfterCompaction);
-            if (resume) {
+            if (m.Valid) { RecordTokens(id,m.Used,m.Max); PublishTokens(); }
+            bool progressed=m.Steps>p.Before.Steps && m.Turn!=p.Before.Turn;
+            bool shrunk=m.Valid && p.Before.Valid && m.Used<p.Before.Used*0.85m;
+            bool cp=false;
+            if (progressed) {
+                if (m.Checkpoint || m.AfterCompaction) cp=true;
+                else if (elapsed.TotalSeconds>=10 || elapsed.TotalMinutes>=4) {
+                    try { cp=await Client!.HasCheckpointSince(id,p.Before.Steps); } catch { }
+                }
+            }
+            bool confirmed=progressed && (shrunk || cp);
+            if (confirmed) {
+                if (!shrunk && !m.Idle && elapsed.TotalSeconds<90) continue;
                 pending.Remove(id);
                 cache.Remove(id);
                 Settings.Unmark(id);
-                if (m.Valid) { RecordTokens(id,m.Used,m.Max); PublishTokens(); }
-                Report(m.Valid ? $"Résumé confirmé   ·   {p.Before.Used:N0} → {m.Used:N0} jetons"
-                                 : "Résumé confirmé dans Antigravity.");
-            } else if (m.Idle && m.Steps>p.Before.Steps && elapsed.TotalSeconds>20) {
+                Report(m.Valid && p.Before.Valid && m.Used<p.Before.Used
+                    ? $"Résumé confirmé   ·   {p.Before.Used:N0} → {m.Used:N0} jetons"
+                    : "Résumé confirmé dans Antigravity.");
+                continue;
+            }
+            if (elapsed.TotalMinutes>=4) {
+                bool lateCp=false;
+                try { lateCp=await Client!.HasCheckpointSince(id,p.Before.Steps); } catch { }
                 pending.Remove(id);
+                cache.Remove(id);
                 Settings.Unmark(id);
-                Report("Aucun résumé confirmé. Vérifie le dernier échange.");
+                if (lateCp)
+                    Report(m.Valid && p.Before.Valid && m.Used<p.Before.Used
+                        ? $"Résumé confirmé   ·   {p.Before.Used:N0} → {m.Used:N0} jetons"
+                        : "Résumé confirmé dans Antigravity.");
+                else
+                    Report("Résumé non confirmé après 4 min. Vérifie le fil dans Antigravity.");
+                continue;
+            }
+            if (m.Idle && m.Steps>p.Before.Steps && elapsed.TotalSeconds>20) {
+                ThreadInfo? t=null;
+                try { t=await Client!.Read(id); } catch { }
+                if (t?.State=="RUN_STATE_IDLE") {
+                    bool finalCp=false;
+                    try { finalCp=await Client!.HasCheckpointSince(id,p.Before.Steps); } catch { }
+                    pending.Remove(id);
+                    cache.Remove(id);
+                    Settings.Unmark(id);
+                    if (finalCp)
+                        Report(m.Valid && p.Before.Valid && m.Used<p.Before.Used
+                            ? $"Résumé confirmé   ·   {p.Before.Used:N0} → {m.Used:N0} jetons"
+                            : "Résumé confirmé dans Antigravity.");
+                    else
+                        Report("Aucun résumé confirmé. Vérifie le dernier échange.");
+                }
             }
         }
     }

@@ -391,7 +391,7 @@ sealed class PanelWindow : Form
     static string ReadAppVersion()
     {
         var v = Assembly.GetExecutingAssembly().GetName().Version;
-        if (v == null) return "2.1.0";
+        if (v == null) return "2.1.1";
         return $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
     }
 
