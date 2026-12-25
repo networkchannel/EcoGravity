@@ -1,0 +1,27 @@
+{
+  "autocompact-notice": {
+    "PreInvocation": [{"type":"command","command":"node notice.cjs","timeout":3}]
+  },
+  "compact-guard": {
+    "PreInvocation": [{"type":"command","command":"node ./scripts/compact-guard.mjs","timeout":5}],
+    "Stop": [{"type":"command","command":"node ./scripts/compact-guard.mjs","timeout":5}]
+  },
+  "eco-read-guard": {
+    "enabled": false,
+    "PreToolUse": [
+      {
+        "matcher": "read_file",
+        "hooks": [{"type":"command","command":"node ./scripts/eco-read-guard.mjs","timeout":5}]
+      }
+    ]
+  },
+  "eco-shell-guard": {
+    "enabled": false,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [{"type":"command","command":"node ./scripts/eco-shell-guard.mjs","timeout":5}]
+      }
+    ]
+  }
+}

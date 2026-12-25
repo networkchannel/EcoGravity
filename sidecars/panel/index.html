@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>EcoGravity</title>
+<script src="/preload.js"></script>
+<style>
+:root {
+  --bg: #1c1c1a;
+  --bg-rail: #161614;
+  --surface: #252522;
+  --surface-2: #2e2e2a;
+  --border: #33332e;
+  --border-strong: #45453e;
+  --fg: #f0eee9;
+  --fg-2: #b5b2a8;
+  --fg-3: #838077;
+  --accent: #d97757;
+  --accent-hover: #e38667;
+  --accent-soft: rgba(217, 119, 87, 0.14);
+  --ok: #4caf78;
+  --ok-soft: rgba(76, 175, 120, 0.14);
+  --warn: #d4a14c;
+  --warn-soft: rgba(212, 161, 76, 0.14);
+  --err: #d96b6b;
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button, input { font: inherit; color: inherit; }
+
+/* Shell */
+.app {
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 12px 14px;
+  background: var(--bg-rail);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 10px 18px;
+  min-width: 0;
+}
+
+.brand-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.brand-name {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nav-item:hover {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.nav-item[aria-selected="true"] {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.nav-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  opacity: 0.82;
+}
+
+.nav-item[aria-selected="true"] .nav-icon {
+  opacity: 1;
+  color: var(--accent);
+}
+
+.rail-foot {
+  margin-top: auto;
+  padding: 14px 10px 4px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  min-width: 0;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fg-3);
+  flex: none;
+}
+.dot.ok { background: var(--ok); }
+.dot.warn { background: var(--warn); }
+.dot.err { background: var(--err); }
+
+.rail-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Main scrolling area */
+.main {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg);
+}
+
+.page {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 28px 28px 44px;
+  min-width: 0;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 22px;
+  min-width: 0;
+}
+
+.page-head-copy {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.page-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.page-sub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--fg-2);
+  overflow-wrap: break-word;
+}
+
+.head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.save-note {
+  font-size: 12.5px;
+  color: var(--ok);
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--ok-soft);
+}
+.save-note.is-err {
+  color: var(--err);
+  background: rgba(217, 107, 107, 0.14);
+}
+
+.score-badge {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg-2);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Notices */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--fg);
+  min-width: 0;
+}
+
+.notice-warn {
+  border-color: rgba(212, 161, 76, 0.42);
+  background: var(--warn-soft);
+}
+
+.notice-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Cards & sections */
+.section-block {
+  margin-bottom: 22px;
+  min-width: 0;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.section-sub {
+  font-size: 12.5px;
+  color: var(--fg-3);
+  overflow-wrap: break-word;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.card-pad {
+  padding: 16px 18px;
+}
+
+/* Overview grid (Home) */
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.metric-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.metric-label {
+  font-size: 12.5px;
+  color: var(--fg-2);
+}
+
+.metric-value {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-value.is-warn { color: var(--warn); }
+.metric-value.is-err { color: var(--err); }
+
+.metric-note {
+  font-size: 12.5px;
+  color: var(--fg-2);
+  overflow-wrap: break-word;
+}
+
+.meter {
+  position: relative;
+  height: 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  margin: 2px 0;
+  overflow: visible;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  max-width: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.meter-fill.is-warn { background: var(--warn); }
+.meter-fill.is-err { background: var(--err); }
+
+.meter-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--fg-2);
+  transform: translateX(-1px);
+}
+
+/* Setting & list rows */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.row:first-child { border-top: 0; }
+
+.row-copy {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.row-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+  overflow-wrap: break-word;
+}
+
+.row-desc {
+  display: block;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  margin-top: 2px;
+  overflow-wrap: break-word;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+}
+
+/* Active addon chips on Home */
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chip {
+  font-size: 12px;
+  color: var(--fg-2);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Activity */
+.activity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.activity-row:first-child { border-top: 0; }
+
+.activity-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 200px;
+  font-size: 13.5px;
+}
+
+.activity-time {
+  font-size: 12.5px;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.activity-gain {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 16px 18px;
+  font-size: 13px;
+  color: var(--fg-3);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  background: #383833;
+  border-color: #57574f;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #161513;
+}
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--fg-2);
+  padding: 5px 8px;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.btn-sm {
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: 12.5px;
+}
+
+/* Switch */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 22px;
+  flex: none;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.switch-track {
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--border-strong);
+  position: relative;
+  transition: background-color 140ms ease;
+}
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f4f2ed;
+  transition: transform 140ms ease;
+}
+.switch input:checked + .switch-track {
+  background: var(--ok);
+}
+.switch input:checked + .switch-track::after {
+  transform: translateX(16px);
+}
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Presets grid (Add-ons) */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.preset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.preset-card.is-recommended {
+  border-color: rgba(217, 119, 87, 0.45);
+}
+
+.preset-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.preset-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.badge {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.badge-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.badge-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.preset-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  overflow-wrap: break-word;
+}
+
+.preset-items {
+  font-size: 12px;
+  color: var(--fg-3);
+  overflow-wrap: break-word;
+}
+
+.preset-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.preset-state {
+  font-size: 12px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+.preset-state.is-ok { color: var(--ok); }
+
+/* Filters */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.filter-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.filter-btn:hover {
+  background: var(--surface);
+  color: var(--fg);
+}
+.filter-btn.is-active {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+
+/* Add-on rows */
+.addon-block {
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.addon-block:first-child { border-top: 0; }
+
+.addon-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  min-width: 0;
+}
+
+.addon-info {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.addon-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.addon-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.addon-desc {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  overflow-wrap: break-word;
+}
+
+.addon-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+}
+
+.state-txt {
+  font-size: 12.5px;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.state-txt.is-ok { color: var(--ok); }
+.state-txt.is-warn { color: var(--warn); }
+
+/* AutoCompact inline config drawer */
+.ac-drawer {
+  margin: 0 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.cap-block {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.cap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.cap-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.slider {
+  width: 100%;
+  margin: 12px 0 10px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.cap-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cap-preset {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--fg-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cap-preset:hover {
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+.cap-preset.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+/* Console */
+.console {
+  margin-bottom: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-rail);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.console-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.console-logs {
+  margin: 0;
+  padding: 12px 14px;
+  max-height: 210px;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Tools tab */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.seg-btn {
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.seg-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+.seg-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.seg-t {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.seg-s {
+  display: block;
+  font-size: 12px;
+  color: var(--fg-2);
+  margin-top: 2px;
+  overflow-wrap: break-word;
+}
+
+.input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.text-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.result-line {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  overflow-wrap: break-word;
+}
+
+/* Progressive disclosure (<details>) */
+.more {
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 11px 16px;
+}
+
+.more summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-2);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after {
+  content: "+";
+  color: var(--fg-3);
+  font-size: 15px;
+  line-height: 1;
+}
+.more[open] summary::after { content: "−"; }
+.more summary:hover { color: var(--fg); }
+
+.kv-grid {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: minmax(110px, auto) minmax(0, 1fr);
+  gap: 7px 18px;
+  font-size: 12.5px;
+}
+.kv-k { color: var(--fg-3); }
+.kv-v {
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.rt-grid {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+}
+
+.rt-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 12.5px;
+  min-width: 0;
+}
+.rt-ok { color: var(--ok); font-weight: 500; }
+.rt-no { color: var(--fg-3); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Responsive (narrow auxiliary pane) */
+@media (max-width: 720px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    overflow: visible;
+  }
+  .brand { padding: 0; }
+  .nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .nav-item {
+    width: auto;
+    min-height: 32px;
+    padding: 5px 10px;
+  }
+  .rail-foot { display: none; }
+  .page { padding: 18px 14px 32px; }
+  .kv-grid { grid-template-columns: 1fr; gap: 3px; }
+  .kv-v { margin-bottom: 6px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="3"/>
+        <line x1="2.2" y1="8" x2="13.8" y2="8"/>
+        <line x1="8" y1="8" x2="8" y2="13.8"/>
+      </svg>
+      <span class="brand-name">EcoGravity</span>
+    </div>
+
+    <nav class="nav" role="tablist" aria-label="Navigation">
+      <button type="button" class="nav-item" role="tab" id="tab-home" aria-selected="true" aria-controls="panel-home" data-tab="home">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 7.5L8 2.8l5.5 4.7"/>
+          <path d="M4.2 6.8v6.2h7.6V6.8"/>
+        </svg>
+        <span>Accueil</span>
+      </button>
+      <button type="button" class="nav-item" role="tab" id="tab-addons" aria-selected="false" aria-controls="panel-addons" data-tab="addons" tabindex="-1">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.3" y="2.3" width="4.8" height="4.8" rx="1.2"/>
+          <rect x="8.9" y="2.3" width="4.8" height="4.8" rx="1.2"/>
+          <rect x="2.3" y="8.9" width="4.8" height="4.8" rx="1.2"/>
+          <rect x="8.9" y="8.9" width="4.8" height="4.8" rx="1.2"/>
+        </svg>
+        <span>Add-ons</span>
+      </button>
+      <button type="button" class="nav-item" role="tab" id="tab-tools" aria-selected="false" aria-controls="panel-tools" data-tab="tools" tabindex="-1">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/>
+          <circle cx="5.5" cy="4.5" r="1.4" fill="var(--bg-rail)"/>
+          <line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/>
+          <circle cx="10.5" cy="11.5" r="1.4" fill="var(--bg-rail)"/>
+        </svg>
+        <span>Outils</span>
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      <span class="dot" id="dot"></span>
+      <span class="rail-status" id="dot-label">Connexion…</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- TAB 1: ACCUEIL -->
+    <section id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+      <div class="page">
+        <div class="page-head">
+          <div class="page-head-copy">
+            <h1 class="page-title">Accueil</h1>
+            <p class="page-sub">Suivi du contexte et économies de quota en cours.</p>
+          </div>
+          <div class="head-right">
+            <span class="save-note" id="save-note" hidden></span>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-start-monitor" hidden>Démarrer le moniteur</button>
+          </div>
+        </div>
+
+        <div class="notice notice-warn" id="watchdog-notice" hidden>
+          <span class="notice-text">Un rappel redondant de quota-optimizer est actif en parallèle d'AutoCompact.</span>
+          <button type="button" class="btn btn-sm" id="btn-fix-watchdog">Désactiver</button>
+        </div>
+
+        <div class="overview-grid">
+          <div class="metric-card">
+            <span class="metric-label">Contexte en cours</span>
+            <span class="metric-value" id="ctx-pct">—</span>
+            <div class="meter">
+              <div class="meter-fill" id="ctx-fill"></div>
+              <div class="meter-mark" id="ctx-mark" style="left:50%"></div>
+            </div>
+            <span class="metric-note" id="ctx-note">En attente d'une conversation active.</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">Jetons économisés</span>
+            <span class="metric-value" id="saved-total">0</span>
+            <span class="metric-note" id="saved-note">Aucune économie enregistrée pour l'instant.</span>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Protection active</h2>
+            <span class="section-sub" id="home-addons-count">—</span>
+          </div>
+          <div class="card">
+            <div class="row">
+              <div class="row-copy">
+                <span class="row-title">AutoCompact</span>
+                <span class="row-desc" id="home-ac-desc">Chargement…</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm" id="btn-goto-ac">Régler</button>
+                <label class="switch" aria-label="Activer AutoCompact">
+                  <input type="checkbox" id="home-enabled">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-copy">
+                <span class="row-title">Add-ons d'économie</span>
+                <span class="row-desc" id="home-other-desc">Chargement…</span>
+                <div class="chip-list" id="home-addon-chips"></div>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm" id="btn-goto-addons">Gérer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Activité récente</h2>
+          </div>
+          <div class="card" id="activity-list">
+            <div class="empty">Aucune compression enregistrée pour l'instant.</div>
+          </div>
+        </div>
+
+        <details class="more">
+          <summary>Détails techniques</summary>
+          <div class="kv-grid" id="tech-details"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 2: ADD-ONS -->
+    <section id="panel-addons" role="tabpanel" aria-labelledby="tab-addons" hidden>
+      <div class="page">
+        <div class="page-head">
+          <div class="page-head-copy">
+            <h1 class="page-title">Add-ons</h1>
+            <p class="page-sub">Installe un pack complet en un clic ou règle chaque outil séparément.</p>
+          </div>
+          <div class="head-right">
+            <span class="score-badge" id="score-badge">Score —</span>
+          </div>
+        </div>
+
+        <div class="notice" id="reload-notice" hidden>
+          <span class="notice-text">Recharge Antigravity pour appliquer les outils modifiés.</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-reload">Fermer</button>
+        </div>
+
+        <div class="console" id="console-box" hidden>
+          <div class="console-head">
+            <span id="console-title">Installation</span>
+            <div class="row-actions">
+              <span class="state-txt" id="console-state"></span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-close-console">Fermer</button>
+            </div>
+          </div>
+          <pre class="console-logs" id="console-logs"></pre>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Packs recommandés</h2>
+            <span class="section-sub">Sélections complémentaires, sans doublon.</span>
+          </div>
+          <div class="preset-grid" id="preset-grid"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2 class="section-title">Tous les add-ons</h2>
+          </div>
+          <div class="filter-bar" id="cat-filters">
+            <button type="button" class="filter-btn is-active" data-cat="all">Tous</button>
+            <button type="button" class="filter-btn" data-cat="native">Intégrés</button>
+            <button type="button" class="filter-btn" data-cat="cli">Terminal</button>
+            <button type="button" class="filter-btn" data-cat="code">Code</button>
+          </div>
+          <div class="card" id="addon-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: OUTILS -->
+    <section id="panel-tools" role="tabpanel" aria-labelledby="tab-tools" hidden>
+      <div class="page">
+        <div class="page-head">
+          <div class="page-head-copy">
+            <h1 class="page-title">Outils</h1>
+            <p class="page-sub">Réglages complémentaires pour alléger les réponses et les projets.</p>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="card card-pad">
+            <span class="row-title">Style de réponse</span>
+            <span class="row-desc">Contrôle la longueur des réponses générées par l'assistant.</span>
+            <div class="seg" id="output-seg">
+              <button type="button" class="seg-btn" data-mode="off">
+                <span class="seg-t">Normal</span>
+                <span class="seg-s">Réponses habituelles</span>
+              </button>
+              <button type="button" class="seg-btn" data-mode="concis">
+                <span class="seg-t">Concis</span>
+                <span class="seg-s">Direct, sans remplissage</span>
+              </button>
+              <button type="button" class="seg-btn" data-mode="caveman">
+                <span class="seg-t">Ultra-court</span>
+                <span class="seg-s">Style télégraphique</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="card card-pad">
+            <span class="row-title">Exclure les dossiers lourds (.antigravityignore)</span>
+            <span class="row-desc">Empêche l'assistant d'indexer node_modules, builds, caches et lockfiles dans un projet.</span>
+            <div class="input-row">
+              <input type="text" class="text-input" id="ignore-dir" placeholder="Chemin du dossier projet (ex. C:\Projets\mon-app)">
+              <button type="button" class="btn" id="btn-scan-ignore">Analyser</button>
+              <button type="button" class="btn btn-primary" id="btn-apply-ignore">Appliquer</button>
+            </div>
+            <div class="result-line" id="ignore-result" hidden></div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="card">
+            <div class="row">
+              <div class="row-copy">
+                <span class="row-title">Journaux temporaires</span>
+                <span class="row-desc" id="cache-summary">Chargement…</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn" id="btn-clean-cache">Nettoyer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <details class="more">
+          <summary>Environnement détecté</summary>
+          <div class="rt-grid" id="runtime-grid"></div>
+        </details>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const el = id => document.getElementById(id);
+const fmt = n => Number(n || 0).toLocaleString('fr-FR');
+const fmtShort = n => {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1000000) return (v / 1000000).toFixed(1).replace('.', ',') + ' M';
+  if (Math.abs(v) >= 1000) return Math.round(v / 1000) + ' k';
+  return String(Math.round(v));
+};
+const fmtBytes = b => {
+  const n = Number(b) || 0;
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1).replace('.', ',') + ' Mo';
+  if (n >= 1024) return Math.round(n / 1024) + ' Ko';
+  return n + ' o';
+};
+
+const ADDON_COPY = {
+  rtk: { tag: '−60 à −90 %', short: 'RTK', desc: 'Raccourcit automatiquement les sorties terminal trop longues.' },
+  'context-mode': { tag: 'Logs locaux', short: 'Context Mode', desc: 'Garde les gros logs hors de la conversation via un index local.' },
+  repomix: { tag: '−70 % dépôt', short: 'Repomix', desc: 'Résume la structure d’un projet entier à la demande.' },
+  jcodemunch: { tag: 'Lecture ciblée', short: 'jCodeMunch', desc: 'Lit uniquement la fonction utile au lieu de tout le fichier.' },
+  serena: { tag: 'Navigation LSP', short: 'Serena', desc: 'Navigue et édite par symbole sans charger tout le projet.' },
+  'rg-fd': { tag: 'Recherche rapide', short: 'Ripgrep + fd', desc: 'Parcourt le code en ignorant automatiquement les fichiers parasites.' },
+  'eco-read-guard': { tag: 'Anti-bruit', short: 'Eco Read Guard', desc: 'Bloque les binaires et limite la taille des lectures de fichiers.' },
+  'flash-agents': { tag: 'Modèle léger', short: 'Sous-agents Flash', desc: 'Délègue l’exploration et les tâches mécaniques sur un modèle léger.' }
+};
+
+let noteTimer = null;
+let jobPollTimer = null;
+let statusData = null;
+let addonsSnap = null;
+let activeCat = 'all';
+let acDrawerOpen = false;
+let jobRunning = false;
+let savingConfig = false;
+let pendingThreshold = null;
+let lastConfigKey = '';
+
+function make(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function flash(msg, isErr) {
+  const n = el('save-note');
+  n.textContent = msg;
+  n.className = 'save-note' + (isErr ? ' is-err' : '');
+  n.hidden = false;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { n.hidden = true; }, isErr ? 4000 : 1800);
+}
+
+async function post(path, data = {}) {
+  const fetcher = typeof window.sidecar?.fetch === 'function'
+    ? window.sidecar.fetch.bind(window.sidecar)
+    : window.fetch.bind(window);
+  const res = await fetcher(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    let msg = '';
+    try {
+      const errJson = await res.json();
+      msg = errJson?.error || errJson?.message || '';
+    } catch { }
+    throw new Error(msg || `Erreur ${res.status}`);
+  }
+  return res.json();
+}
+
+/* Tabs */
+const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+function selectTab(name, focus) {
+  for (const t of tabs) {
+    const active = t.dataset.tab === name;
+    t.setAttribute('aria-selected', String(active));
+    t.tabIndex = active ? 0 : -1;
+    el('panel-' + t.dataset.tab).hidden = !active;
+    if (active && focus) t.focus();
+  }
+  if (name !== 'home' && !addonsSnap) loadAddons();
+}
+
+for (const t of tabs) {
+  t.addEventListener('click', () => {
+    selectTab(t.dataset.tab);
+    if (t.dataset.tab !== 'home') loadAddons();
+  });
+  t.addEventListener('keydown', e => {
+    const idx = tabs.indexOf(t);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      selectTab(tabs[(idx + 1) % tabs.length].dataset.tab, true);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      selectTab(tabs[(idx - 1 + tabs.length) % tabs.length].dataset.tab, true);
+    }
+  });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const map = { '1': 'home', '2': 'addons', '3': 'tools' };
+  if (map[e.key]) {
+    selectTab(map[e.key]);
+    if (map[e.key] !== 'home') loadAddons();
+  }
+});
+
+/* Save AutoCompact config */
+async function applyConfig(patch) {
+  const cur = statusData?.config || { enabled: true, threshold: 50, notify: true };
+  const next = {
+    enabled: patch.enabled !== undefined ? Boolean(patch.enabled) : cur.enabled,
+    threshold: patch.threshold !== undefined ? Number(patch.threshold) : cur.threshold,
+    notify: patch.notify !== undefined ? Boolean(patch.notify) : cur.notify
+  };
+  savingConfig = true;
+  try {
+    statusData = await post('/apply', next);
+    renderHome(statusData);
+    await loadAddons();
+    flash('Enregistré', false);
+  } catch (e) {
+    flash(e.message || 'Impossible d’enregistrer', true);
+    if (statusData) renderHome(statusData);
+  } finally {
+    savingConfig = false;
+  }
+}
+
+/* Console */
+function showConsole(title, state, lines) {
+  el('console-box').hidden = false;
+  el('console-title').textContent = title;
+  const st = el('console-state');
+  st.textContent = state || '';
+  st.className = 'state-txt' + (state === 'Terminé' ? ' is-ok' : state === 'Erreur' ? ' is-warn' : '');
+  const pre = el('console-logs');
+  pre.textContent = Array.isArray(lines) ? lines.join('\n') : String(lines || '');
+  pre.scrollTop = pre.scrollHeight;
+}
+
+el('btn-close-console').addEventListener('click', () => {
+  el('console-box').hidden = true;
+});
+el('btn-close-reload').addEventListener('click', () => {
+  el('reload-notice').hidden = true;
+});
+
+function pollJob(jobId, title) {
+  jobRunning = true;
+  clearInterval(jobPollTimer);
+  if (addonsSnap) renderAddonsTab();
+
+  const tick = async () => {
+    try {
+      const job = await post('/addons/job', { jobId });
+      const stateLabel = job.status === 'running' ? 'En cours…' : (job.status === 'done' ? 'Terminé' : 'Erreur');
+      showConsole(title || job.name || 'Installation', stateLabel, job.logs || []);
+      if (job.status !== 'running') {
+        clearInterval(jobPollTimer);
+        jobPollTimer = null;
+        jobRunning = false;
+        if (job.reloadRequired || job.status === 'done') {
+          el('reload-notice').hidden = false;
+        }
+        await Promise.all([refreshStatus(), loadAddons()]);
+      }
+    } catch (e) {
+      clearInterval(jobPollTimer);
+      jobPollTimer = null;
+      jobRunning = false;
+      showConsole(title || 'Installation', 'Erreur', [e.message || 'Connexion interrompue']);
+      if (addonsSnap) renderAddonsTab();
+    }
+  };
+
+  tick();
+  jobPollTimer = setInterval(tick, 1000);
+}
+
+/* Render Home */
+function renderActivity(history) {
+  const wrap = el('activity-list');
+  wrap.replaceChildren();
+  const list = (history || []).slice(0, 3);
+  if (!list.length) {
+    wrap.appendChild(make('div', 'empty', 'Aucune compression enregistrée pour l’instant.'));
+    return;
+  }
+  for (const item of list) {
+    const row = make('div', 'activity-row');
+    const main = make('span', 'activity-main');
+    if (item.time) main.appendChild(make('span', 'activity-time', item.time));
+    let label = 'Contexte compressé';
+    if (item.pct > 0) label = `Contexte allégé de ${Math.round(item.pct)} %`;
+    else if (item.raw) label = item.raw.replace(/^\d{2}:\d{2}\s+/, '').split('·')[0].trim() || label;
+    main.appendChild(document.createTextNode(label));
+    row.appendChild(main);
+    if (item.saved > 0) {
+      row.appendChild(make('span', 'activity-gain', `−${fmtShort(item.saved)} jetons`));
+    }
+    wrap.appendChild(row);
+  }
+}
+
+function renderTechDetails(x) {
+  const box = el('tech-details');
+  box.replaceChildren();
+  const add = (k, v) => {
+    box.appendChild(make('span', 'kv-k', k));
+    box.appendChild(make('span', 'kv-v', v));
+  };
+  add('Version', `EcoGravity ${x.version || '2.0.0'}`);
+  add('Moniteur', x.online ? 'en ligne' : 'arrêté');
+  add('Antigravity', x.connected ? 'connecté' : 'en attente');
+  add('Hooks de protection', x.hooksActive ? 'actifs' : 'inactifs');
+  add('Discussions suivies', String((x.threads || []).length));
+  if (x.max) add('Mesure exacte', `${fmt(x.used)} / ${fmt(x.max)} jetons`);
+  if (x.rtk && x.rtk.available) add('Commandes RTK', `${fmt(x.rtk.commands)} compressées (${x.rtk.pct} %)`);
+  if (x.addonsSummary) add('Score d’optimisation', `${x.addonsSummary.score} / 100`);
+}
+
+function renderHome(x) {
+  const c = x.config || { enabled: true, threshold: 50, notify: true };
+  const totals = x.totals || { compactions: 0, savedTokens: 0 };
+  const rtk = x.rtk || { available: false, saved: 0, commands: 0 };
+  const summary = x.addonsSummary || { activeWithCore: 0, totalWithCore: 10, activeAddons: [], score: 0, watchdogConflict: {} };
+
+  const dot = el('dot');
+  const label = el('dot-label');
+  if (!x.online) { dot.className = 'dot err'; label.textContent = 'Hors ligne'; }
+  else if (!c.enabled) { dot.className = 'dot warn'; label.textContent = 'En pause'; }
+  else if (!x.connected) { dot.className = 'dot'; label.textContent = 'En attente'; }
+  else { dot.className = 'dot ok'; label.textContent = 'Actif'; }
+  el('btn-start-monitor').hidden = x.online;
+
+  el('watchdog-notice').hidden = !summary.watchdogConflict?.active;
+
+  const pct = x.max ? Math.min(100, Math.round((x.used * 100) / x.max)) : 0;
+  const cutPct = Math.max(5, c.threshold - 5);
+  const tone = !x.max ? '' : (pct >= cutPct ? 'is-err' : pct >= c.threshold - 15 ? 'is-warn' : '');
+
+  const pctEl = el('ctx-pct');
+  pctEl.textContent = x.max ? `${pct} %` : '—';
+  pctEl.className = 'metric-value' + (tone ? ' ' + tone : '');
+
+  const fillEl = el('ctx-fill');
+  fillEl.style.width = `${pct}%`;
+  fillEl.className = 'meter-fill' + (tone ? ' ' + tone : '');
+  el('ctx-mark').style.left = `${c.threshold}%`;
+
+  let ctxNote = 'En attente d’une conversation active.';
+  if (!c.enabled) ctxNote = 'AutoCompact est en pause.';
+  else if (x.max) {
+    if (pct >= cutPct) ctxNote = `Proche du plafond (${c.threshold} %) · compression imminente.`;
+    else if (pct >= c.threshold - 15) ctxNote = `En hausse · compression automatique à ${c.threshold} %.`;
+    else ctxNote = `Confortable · compression automatique à ${c.threshold} %.`;
+  }
+  el('ctx-note').textContent = ctxNote;
+
+  const combinedSaved = (totals.savedTokens || 0) + (rtk.available ? (rtk.saved || 0) : 0);
+  el('saved-total').textContent = combinedSaved > 0 ? `${fmtShort(combinedSaved)} jetons` : '0 jeton';
+  const savedParts = [];
+  if (totals.compactions > 0) {
+    savedParts.push(`${totals.compactions} compression${totals.compactions > 1 ? 's' : ''}`);
+  }
+  if (rtk.available && rtk.commands > 0) {
+    savedParts.push(`${fmt(rtk.commands)} commandes allégées`);
+  }
+  el('saved-note').textContent = savedParts.length
+    ? savedParts.join(' · ')
+    : 'Les économies apparaîtront dès les prochaines compressions.';
+
+  el('home-addons-count').textContent = `${summary.activeWithCore} sur ${summary.totalWithCore} actifs · Score ${summary.score} %`;
+  el('home-ac-desc').textContent = c.enabled
+    ? `Actif · compresse automatiquement à ${c.threshold} %.`
+    : 'En pause · aucune compression automatique.';
+
+  if (!savingConfig) {
+    el('home-enabled').checked = c.enabled;
+  }
+
+  const activeOthers = summary.activeAddons || [];
+  el('home-other-desc').textContent = activeOthers.length
+    ? `${activeOthers.length} outil${activeOthers.length > 1 ? 's' : ''} actif${activeOthers.length > 1 ? 's' : ''} en plus d’AutoCompact.`
+    : 'Aucun add-on complémentaire actif. Installe un pack depuis l’onglet Add-ons.';
+
+  const chips = el('home-addon-chips');
+  chips.replaceChildren();
+  for (const a of activeOthers) {
+    const shortName = ADDON_COPY[a.id]?.short || a.name;
+    chips.appendChild(make('span', 'chip', shortName));
+  }
+
+  renderActivity(x.history);
+  renderTechDetails(x);
+}
+
+/* Render Add-ons Tab (Presets + AutoCompact + Catalog) */
+function buildAutoCompactBlock() {
+  const c = statusData?.config || { enabled: true, threshold: 50, notify: true };
+  const shownThreshold = pendingThreshold !== null ? pendingThreshold : c.threshold;
+
+  const block = make('div', 'addon-block');
+  block.id = 'addon-autocompact';
+
+  const row = make('div', 'addon-row');
+  const info = make('div', 'addon-info');
+  const top = make('div', 'addon-top');
+  top.appendChild(make('span', 'addon-name', 'AutoCompact'));
+  top.appendChild(make('span', 'badge badge-accent', 'Intégré'));
+  top.appendChild(make('span', 'badge', 'Compression auto'));
+  info.appendChild(top);
+  info.appendChild(make('p', 'addon-desc', 'Compresse automatiquement la conversation avant le plafond sans casser la tâche.'));
+  row.appendChild(info);
+
+  const right = make('div', 'addon-right');
+  const st = make('span', 'state-txt ' + (c.enabled ? 'is-ok' : 'is-warn'), c.enabled ? `Actif · ${c.threshold} %` : 'En pause');
+  right.appendChild(st);
+
+  const swLabel = make('label', 'switch');
+  swLabel.setAttribute('aria-label', 'Activer AutoCompact');
+  const swInput = document.createElement('input');
+  swInput.type = 'checkbox';
+  swInput.checked = c.enabled;
+  swInput.addEventListener('change', () => applyConfig({ enabled: swInput.checked }));
+  swLabel.appendChild(swInput);
+  swLabel.appendChild(make('span', 'switch-track'));
+  right.appendChild(swLabel);
+
+  const cfgBtn = make('button', 'btn btn-sm', acDrawerOpen ? 'Fermer' : 'Configurer');
+  cfgBtn.type = 'button';
+  cfgBtn.addEventListener('click', () => {
+    acDrawerOpen = !acDrawerOpen;
+    renderAddonsTab();
+  });
+  right.appendChild(cfgBtn);
+
+  row.appendChild(right);
+  block.appendChild(row);
+
+  if (acDrawerOpen) {
+    const drawer = make('div', 'ac-drawer');
+
+    // Row: Protection
+    const rProt = make('div', 'row');
+    const cProt = make('div', 'row-copy');
+    cProt.appendChild(make('span', 'row-title', 'Protection automatique'));
+    cProt.appendChild(make('span', 'row-desc', 'Déclenche un résumé avant le plafond et reprend automatiquement.'));
+    rProt.appendChild(cProt);
+    const swProt = make('label', 'switch');
+    const inProt = document.createElement('input');
+    inProt.type = 'checkbox';
+    inProt.checked = c.enabled;
+    inProt.addEventListener('change', () => applyConfig({ enabled: inProt.checked }));
+    swProt.appendChild(inProt);
+    swProt.appendChild(make('span', 'switch-track'));
+    rProt.appendChild(swProt);
+    drawer.appendChild(rProt);
+
+    // Block: Threshold
+    const cap = make('div', 'cap-block');
+    const capHead = make('div', 'cap-head');
+    const capCopy = make('div', 'row-copy');
+    capCopy.appendChild(make('span', 'row-title', 'Seuil de compression'));
+    const capDesc = make('span', 'row-desc', `Résume automatiquement le fil avant d’atteindre ${shownThreshold} % du contexte.`);
+    capCopy.appendChild(capDesc);
+    capHead.appendChild(capCopy);
+    const capVal = make('span', 'cap-val', `${shownThreshold} %`);
+    capHead.appendChild(capVal);
+    cap.appendChild(capHead);
+
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'slider';
+    slider.min = '30';
+    slider.max = '95';
+    slider.step = '5';
+    slider.value = String(shownThreshold);
+    slider.addEventListener('input', () => {
+      const v = Number(slider.value);
+      pendingThreshold = v;
+      capVal.textContent = `${v} %`;
+      capDesc.textContent = `Résume automatiquement le fil avant d’atteindre ${v} % du contexte.`;
+      for (const b of cap.querySelectorAll('.cap-preset')) {
+        b.classList.toggle('is-active', Number(b.dataset.val) === v);
+      }
+    });
+    slider.addEventListener('change', () => {
+      const v = Number(slider.value);
+      pendingThreshold = null;
+      applyConfig({ threshold: v });
+    });
+    cap.appendChild(slider);
+
+    const presetsBar = make('div', 'cap-presets');
+    for (const val of [40, 50, 65, 80]) {
+      const b = make('button', 'cap-preset' + (val === shownThreshold ? ' is-active' : ''), `${val} %`);
+      b.type = 'button';
+      b.dataset.val = String(val);
+      b.addEventListener('click', () => {
+        pendingThreshold = null;
+        applyConfig({ threshold: val });
+      });
+      presetsBar.appendChild(b);
+    }
+    cap.appendChild(presetsBar);
+    drawer.appendChild(cap);
+
+    // Row: Banner
+    const rNotif = make('div', 'row');
+    const cNotif = make('div', 'row-copy');
+    cNotif.appendChild(make('span', 'row-title', 'Bannière dans le fil'));
+    cNotif.appendChild(make('span', 'row-desc', 'Affiche une note discrète dès qu’une compression démarre.'));
+    rNotif.appendChild(cNotif);
+    const swNotif = make('label', 'switch');
+    const inNotif = document.createElement('input');
+    inNotif.type = 'checkbox';
+    inNotif.checked = c.notify;
+    inNotif.addEventListener('change', () => applyConfig({ notify: inNotif.checked }));
+    swNotif.appendChild(inNotif);
+    swNotif.appendChild(make('span', 'switch-track'));
+    rNotif.appendChild(swNotif);
+    drawer.appendChild(rNotif);
+
+    if (statusData && !statusData.online) {
+      const rOff = make('div', 'row');
+      const cOff = make('div', 'row-copy');
+      cOff.appendChild(make('span', 'row-title', 'Moniteur arrêté'));
+      cOff.appendChild(make('span', 'row-desc', 'Le service de surveillance ne tourne pas actuellement.'));
+      rOff.appendChild(cOff);
+      const startBtn = make('button', 'btn btn-primary btn-sm', 'Démarrer');
+      startBtn.type = 'button';
+      startBtn.addEventListener('click', async () => {
+        try {
+          statusData = await post('/start');
+          renderHome(statusData);
+          renderAddonsTab();
+          flash('Moniteur démarré', false);
+        } catch (e) {
+          flash(e.message || 'Impossible de démarrer', true);
+        }
+      });
+      rOff.appendChild(startBtn);
+      drawer.appendChild(rOff);
+    }
+
+    block.appendChild(drawer);
+  }
+
+  return block;
+}
+
+function renderPresets() {
+  const grid = el('preset-grid');
+  grid.replaceChildren();
+  const presets = addonsSnap?.presets || [];
+  for (const p of presets) {
+    const card = make('div', 'preset-card' + (p.id === 'developpeur' ? ' is-recommended' : ''));
+    const head = make('div', 'preset-head');
+    head.appendChild(make('span', 'preset-name', p.name));
+    const badgeCls = p.ready ? 'badge badge-ok' : (p.id === 'developpeur' ? 'badge badge-accent' : 'badge');
+    head.appendChild(make('span', badgeCls, p.ready ? 'Prêt' : p.badge));
+    card.appendChild(head);
+
+    card.appendChild(make('p', 'preset-desc', p.desc));
+    card.appendChild(make('div', 'preset-items', (p.items || []).join(' · ')));
+
+    const foot = make('div', 'preset-foot');
+    const stText = p.ready
+      ? `${p.totalCount}/${p.totalCount} prêts`
+      : `${p.missingCount} action${p.missingCount > 1 ? 's' : ''} restante${p.missingCount > 1 ? 's' : ''}`;
+    const st = make('span', 'preset-state' + (p.ready ? ' is-ok' : ''), stText);
+    if (!p.ready && p.missingLabels?.length) {
+      st.title = 'À appliquer : ' + p.missingLabels.join(', ');
+    }
+    foot.appendChild(st);
+
+    const btnLabel = p.ready ? 'Installé' : (p.readyCount > 0 ? 'Compléter' : 'Installer');
+    const btnCls = p.ready ? 'btn btn-sm' : (p.id === 'developpeur' ? 'btn btn-primary btn-sm' : 'btn btn-sm');
+    const btn = make('button', btnCls, btnLabel);
+    btn.type = 'button';
+    btn.disabled = p.ready || jobRunning;
+    btn.addEventListener('click', async () => {
+      try {
+        showConsole(`Pack ${p.name}`, 'En cours…', [`Préparation du pack ${p.name}…`]);
+        const res = await post('/addons/preset', { id: p.id });
+        pollJob(res.jobId, `Pack ${p.name}`);
+      } catch (e) {
+        showConsole(`Pack ${p.name}`, 'Erreur', [e.message || 'Échec du lancement']);
+      }
+    });
+    foot.appendChild(btn);
+
+    card.appendChild(foot);
+    grid.appendChild(card);
+  }
+}
+
+function renderAddonsTab() {
+  if (!addonsSnap) return;
+  el('score-badge').textContent = `Score ${addonsSnap.score} %`;
+  renderPresets();
+
+  const list = el('addon-list');
+  list.replaceChildren();
+
+  if (activeCat === 'all' || activeCat === 'native') {
+    list.appendChild(buildAutoCompactBlock());
+  }
+
+  const items = (addonsSnap.addons || []).filter(a => activeCat === 'all' || a.category === activeCat);
+  for (const a of items) {
+    const copy = ADDON_COPY[a.id] || { tag: a.gain, desc: a.desc };
+    const block = make('div', 'addon-block');
+    const row = make('div', 'addon-row');
+
+    const info = make('div', 'addon-info');
+    const top = make('div', 'addon-top');
+    top.appendChild(make('span', 'addon-name', a.name));
+    if (copy.tag) top.appendChild(make('span', 'badge', copy.tag));
+    info.appendChild(top);
+    info.appendChild(make('p', 'addon-desc', copy.desc));
+    row.appendChild(info);
+
+    const right = make('div', 'addon-right');
+    let stateLabel = 'Non installé';
+    let stateCls = 'state-txt';
+    let stateTip = '';
+    if (a.conflict) {
+      stateLabel = 'Doublon';
+      stateCls = 'state-txt is-warn';
+      stateTip = 'Actif dans EcoGravity et quota-optimizer à la fois.';
+    } else if (a.configured && a.managedBy === 'quota-optimizer') {
+      stateLabel = 'Actif (externe)';
+      stateCls = 'state-txt is-ok';
+      stateTip = 'Déjà fourni par le plugin quota-optimizer (aucun doublon nécessaire).';
+    } else if (a.configured) {
+      stateLabel = 'Actif';
+      stateCls = 'state-txt is-ok';
+    } else if (a.installed) {
+      stateLabel = 'Installé';
+    }
+    const stEl = make('span', stateCls, stateLabel);
+    if (stateTip) stEl.title = stateTip;
+    right.appendChild(stEl);
+
+    if (!a.installed && a.category !== 'native') {
+      const btn = make('button', 'btn btn-primary btn-sm', 'Installer');
+      btn.type = 'button';
+      btn.disabled = jobRunning;
+      btn.addEventListener('click', async () => {
+        try {
+          showConsole(a.name, 'En cours…', [`Installation de ${a.name}…`]);
+          const res = await post('/addons/install', { id: a.id });
+          pollJob(res.jobId, a.name);
+        } catch (e) {
+          showConsole(a.name, 'Erreur', [e.message || 'Échec de l’installation']);
+        }
+      });
+      right.appendChild(btn);
+    } else if (a.canConfigure && !(a.managedBy === 'quota-optimizer' && !a.conflict)) {
+      const label = a.conflict ? 'Couper doublon' : (a.configured ? 'Désactiver' : 'Activer');
+      const btn = make('button', (a.configured ? 'btn btn-sm' : 'btn btn-primary btn-sm'), label);
+      btn.type = 'button';
+      btn.disabled = jobRunning;
+      btn.addEventListener('click', async () => {
+        try {
+          const targetEnabled = a.conflict ? false : !a.configured;
+          const res = await post('/addons/setup', { id: a.id, enabled: targetEnabled });
+          if (res.snapshot) addonsSnap = res.snapshot;
+          if (res.reloadRequired) el('reload-notice').hidden = false;
+          renderAddonsTab();
+          renderToolsTab();
+          refreshStatus();
+        } catch (e) {
+          showConsole(a.name, 'Erreur', [e.message || 'Impossible de modifier cet outil']);
+        }
+      });
+      right.appendChild(btn);
+    }
+
+    if (a.canTest) {
+      const testBtn = make('button', 'btn btn-ghost btn-sm', 'Tester');
+      testBtn.type = 'button';
+      testBtn.disabled = jobRunning;
+      testBtn.addEventListener('click', async () => {
+        try {
+          showConsole(`Test · ${a.name}`, 'En cours…', ['Vérification…']);
+          const r = await post('/addons/test', { id: a.id });
+          showConsole(`Test · ${a.name}`, r.ok ? 'Terminé' : 'Erreur', [r.output || (r.ok ? 'OK' : 'Échec')]);
+        } catch (e) {
+          showConsole(`Test · ${a.name}`, 'Erreur', [e.message || 'Test impossible']);
+        }
+      });
+      right.appendChild(testBtn);
+    }
+
+    row.appendChild(right);
+    block.appendChild(row);
+    list.appendChild(block);
+  }
+}
+
+/* Render Tools Tab */
+function renderToolsTab() {
+  if (!addonsSnap) return;
+  const mode = addonsSnap.outputMode || 'off';
+  for (const btn of el('output-seg').querySelectorAll('.seg-btn')) {
+    btn.classList.toggle('is-active', btn.dataset.mode === mode);
+  }
+
+  const cache = addonsSnap.cache || { files: 0, bytes: 0 };
+  el('cache-summary').textContent = cache.files > 0
+    ? `${fmtBytes(cache.bytes)} de journaux temporaires prêts à être nettoyés.`
+    : 'Aucun fichier temporaire à nettoyer.';
+  el('btn-clean-cache').disabled = cache.files === 0;
+
+  const rtGrid = el('runtime-grid');
+  rtGrid.replaceChildren();
+  const labels = {
+    node: 'Node.js',
+    npm: 'npm',
+    npx: 'npx',
+    uv: 'uv',
+    uvx: 'uvx',
+    python: 'Python',
+    winget: 'WinGet',
+    git: 'Git'
+  };
+  for (const [k, name] of Object.entries(labels)) {
+    const ok = Boolean(addonsSnap.runtimes?.[k]?.available);
+    const cell = make('div', 'rt-cell');
+    cell.appendChild(make('span', '', name));
+    cell.appendChild(make('span', ok ? 'rt-ok' : 'rt-no', ok ? 'Prêt' : 'Absent'));
+    rtGrid.appendChild(cell);
+  }
+}
+
+/* Events */
+el('home-enabled').addEventListener('change', () => {
+  applyConfig({ enabled: el('home-enabled').checked });
+});
+
+el('btn-goto-ac').addEventListener('click', () => {
+  activeCat = 'all';
+  for (const b of el('cat-filters').querySelectorAll('.filter-btn')) {
+    b.classList.toggle('is-active', b.dataset.cat === 'all');
+  }
+  acDrawerOpen = true;
+  selectTab('addons');
+  loadAddons().then(() => {
+    const node = el('addon-autocompact');
+    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+});
+
+el('btn-goto-addons').addEventListener('click', () => {
+  selectTab('addons');
+  loadAddons();
+});
+
+el('btn-start-monitor').addEventListener('click', async () => {
+  try {
+    statusData = await post('/start');
+    renderHome(statusData);
+    flash('Moniteur démarré', false);
+  } catch (e) {
+    flash(e.message || 'Démarrage impossible', true);
+  }
+});
+
+el('btn-fix-watchdog').addEventListener('click', async () => {
+  try {
+    addonsSnap = await post('/tools/watchdog-fix', { disable: true });
+    el('reload-notice').hidden = false;
+    await refreshStatus();
+    renderAddonsTab();
+    renderToolsTab();
+    flash('Doublon désactivé', false);
+  } catch (e) {
+    flash(e.message || 'Action impossible', true);
+  }
+});
+
+el('cat-filters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  activeCat = btn.dataset.cat;
+  for (const b of el('cat-filters').querySelectorAll('.filter-btn')) {
+    b.classList.toggle('is-active', b === btn);
+  }
+  renderAddonsTab();
+});
+
+el('output-seg').addEventListener('click', async e => {
+  const btn = e.target.closest('.seg-btn');
+  if (!btn) return;
+  try {
+    addonsSnap = await post('/tools/output-mode', { mode: btn.dataset.mode });
+    renderToolsTab();
+    renderAddonsTab();
+    refreshStatus();
+    el('reload-notice').hidden = false;
+  } catch (err) {
+    flash(err.message || 'Impossible de changer le style', true);
+  }
+});
+
+el('btn-scan-ignore').addEventListener('click', async () => {
+  const dir = el('ignore-dir').value.trim();
+  const out = el('ignore-result');
+  if (!dir) {
+    out.textContent = 'Indique d’abord le chemin d’un dossier projet.';
+    out.hidden = false;
+    return;
+  }
+  try {
+    const r = await post('/tools/ignore-scan', { dir });
+    const count = (r.found || []).length;
+    out.textContent = count > 0
+      ? `${count} élément${count > 1 ? 's' : ''} lourd${count > 1 ? 's' : ''} détecté${count > 1 ? 's' : ''} (${fmtBytes(r.totalBytes)}) · ${r.missingCount} règle${r.missingCount > 1 ? 's' : ''} à ajouter.`
+      : `Aucun dossier lourd détecté · ${r.missingCount} règle${r.missingCount > 1 ? 's' : ''} recommandée${r.missingCount > 1 ? 's' : ''}.`;
+    out.hidden = false;
+  } catch (err) {
+    out.textContent = err.message || 'Dossier introuvable.';
+    out.hidden = false;
+  }
+});
+
+el('btn-apply-ignore').addEventListener('click', async () => {
+  const dir = el('ignore-dir').value.trim();
+  const out = el('ignore-result');
+  if (!dir) {
+    out.textContent = 'Indique d’abord le chemin d’un dossier projet.';
+    out.hidden = false;
+    return;
+  }
+  try {
+    const r = await post('/tools/ignore-apply', { dir });
+    out.textContent = r.added > 0
+      ? `.antigravityignore mis à jour (${r.added} règle${r.added > 1 ? 's' : ''} ajoutée${r.added > 1 ? 's' : ''}).`
+      : '.antigravityignore contient déjà toutes les exclusions recommandées.';
+    out.hidden = false;
+  } catch (err) {
+    out.textContent = err.message || 'Impossible de mettre à jour .antigravityignore.';
+    out.hidden = false;
+  }
+});
+
+el('btn-clean-cache').addEventListener('click', async () => {
+  try {
+    const r = await post('/tools/clean-cache');
+    if (addonsSnap) addonsSnap.cache = r.cache;
+    renderToolsTab();
+    el('cache-summary').textContent = r.removed > 0
+      ? `${fmtBytes(r.freedBytes)} libérés (${r.removed} fichier${r.removed > 1 ? 's' : ''} supprimé${r.removed > 1 ? 's' : ''}).`
+      : 'Aucun fichier temporaire à nettoyer.';
+  } catch (err) {
+    flash(err.message || 'Nettoyage impossible', true);
+  }
+});
+
+/* Data loading */
+async function refreshStatus() {
+  try {
+    statusData = await post('/status');
+    renderHome(statusData);
+    const c = statusData?.config;
+    const cfgKey = c ? `${c.enabled}|${c.threshold}|${c.notify}|${statusData.online}` : '';
+    if (addonsSnap && cfgKey !== lastConfigKey && pendingThreshold === null) {
+      lastConfigKey = cfgKey;
+      renderAddonsTab();
+    } else if (cfgKey) {
+      lastConfigKey = cfgKey;
+    }
+  } catch {
+    el('dot').className = 'dot err';
+    el('dot-label').textContent = 'Hors ligne';
+  }
+}
+
+async function loadAddons() {
+  try {
+    addonsSnap = await post('/addons/list');
+    renderAddonsTab();
+    renderToolsTab();
+  } catch { }
+}
+
+refreshStatus();
+loadAddons();
+setInterval(refreshStatus, 4000);
+</script>
+</body>
+</html>

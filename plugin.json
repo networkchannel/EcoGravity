@@ -1,0 +1,7 @@
+{
+  "name": "autocompact",
+  "displayName": "EcoGravity",
+  "version": "2.0.0",
+  "repository": "https://github.com/networkchannel/EcoGravity",
+  "description": "Suite modulaire d'économie de quota pour Antigravity : AutoCompact en direct, gestionnaire d'add-ons open-source (RTK, Context Mode, Repomix, jCodeMunch, Serena, Ripgrep/fd), compression des sorties, générateur .antigravityignore et purge de cache."
+}

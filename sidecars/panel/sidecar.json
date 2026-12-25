@@ -1,0 +1,16 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "EcoGravity",
+  "description": "Suite d'économie de quota (AutoCompact)",
+  "has_web_ui": true,
+  "agent_permissions": {"allows_user_interactions": false},
+  "ui_config": {
+    "display_name": "EcoGravity",
+    "views": [
+      {"path": "/", "entrypoint":"SIDECAR_UI_ENTRYPOINT_SIDEBAR","title":"EcoGravity","hide_floating_composer":true},
+      {"path": "/panel","entrypoint":"SIDECAR_UI_ENTRYPOINT_AUX_PANE","title":"EcoGravity","show_in_toolbar":true}
+    ]
+  }
+}
