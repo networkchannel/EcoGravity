@@ -26,13 +26,26 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Check JS syntax
+      - name: Check JSON & JS syntax
         shell: pwsh
         run: |
+          foreach ($jf in @('plugin.json', 'hooks.json', 'sidecars\panel\sidecar.json')) {
+            Get-Content $jf -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "JSON invalide : $jf" }
+          }
           $files = @('notice.cjs') + (Get-ChildItem scripts\*.mjs, sidecars\panel\*.mjs | ForEach-Object { $_.FullName })
           foreach ($f in $files) {
             node --check $f
             if ($LASTEXITCODE -ne 0) { throw "Syntax error in $f" }
+          }
+          $html = Get-Content 'sidecars\panel\index.html' -Raw -Encoding UTF8
+          if ($html -match '<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>') {
+            $tmpJs = Join-Path $env:TEMP 'ecogravity_index_check.mjs'
+            Set-Content -Path $tmpJs -Value $Matches[1] -Encoding UTF8
+            node --check $tmpJs
+            $rc = $LASTEXITCODE
+            Remove-Item $tmpJs -Force -ErrorAction SilentlyContinue
+            if ($rc -ne 0) { throw "Syntax error in sidecars/panel/index.html inline script" }
           }
 
       - name: Publish AutoCompact.exe
@@ -40,6 +53,8 @@ jobs:
         run: |
           dotnet publish launcher\AutoCompact.csproj -c Release -r win-x64 --no-self-contained -p:PublishSingleFile=true -o release_out
           if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
+          $hash = (Get-FileHash release_out\AutoCompact.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path release_out\AutoCompact.exe.sha256 -Value "$hash  AutoCompact.exe" -Encoding ASCII -NoNewline
 
       - name: Create or update GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -50,8 +65,8 @@ jobs:
           $tag = $env:GITHUB_REF_NAME
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag release_out\AutoCompact.exe --clobber
+            gh release upload $tag release_out\AutoCompact.exe release_out\AutoCompact.exe.sha256 --clobber
           } else {
-            gh release create $tag release_out\AutoCompact.exe --title "EcoGravity $tag" --generate-notes
+            gh release create $tag release_out\AutoCompact.exe release_out\AutoCompact.exe.sha256 --title "EcoGravity $tag" --generate-notes
           }
           if ($LASTEXITCODE -ne 0) { throw "gh release failed ($LASTEXITCODE)" }

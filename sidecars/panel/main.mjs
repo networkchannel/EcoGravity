@@ -7,7 +7,9 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, readdir
 import {
   getAddonsSnapshot, startInstallJob, startPresetJob, getJob, setupAddon, testAddon,
   setOutputMode, setPersistentConfig, toggleWatchdogConflict, scanIgnore, applyIgnore,
-  cleanCache, getMemoryStats, clearMemory, syncWorkflowRule
+  cleanCache, getMemoryStats, clearMemory, syncWorkflowRule,
+  ensurePluginHooksActive, getReloadState, clearReloadNeeded, autoClearReloadIfAntigravityRestarted,
+  setAutoReload, getRecentProjects, browseFolder, hasRunningJob
 } from "./addons.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,9 +41,26 @@ function check(x) {
     typeof x.enabled === "boolean" && typeof x.notify === "boolean";
 }
 
+function fileStamp(files) {
+  return files.map(f => {
+    try {
+      const st = statSync(f);
+      return `${Math.round(st.mtimeMs)}:${st.size}`;
+    } catch {
+      return "0:0";
+    }
+  }).join("|");
+}
+
+const bootId = `${Date.now()}-${process.pid}`;
+const codeFiles = [join(here, "main.mjs"), join(here, "addons.mjs")];
+const uiFiles = [join(here, "index.html"), join(pluginDir, "plugin.json")];
+const initialCodeStamp = fileStamp(codeFiles);
+let lastAutoLaunchAt = 0;
+
 function getVersion() {
   const manifest = read(join(pluginDir, "plugin.json"), null);
-  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "1.2.0";
+  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.4.0";
 }
 
 function getHooksActive() {
@@ -248,14 +267,21 @@ function info() {
   const history = recordHistory(latest);
   const totals = computeTotals(history);
   const snap = getAddonsSnapshot(validCfg.enabled);
+  const online = Date.now() - latest.time < 30000;
   return {
     config: validCfg,
-    online: Date.now() - latest.time < 30000,
+    online,
+    busy: Boolean(latest.busy),
     used: latest.used || 0,
     max: latest.max || 0,
     last: latest.last || "",
     connected: !!latest.connected,
     version: getVersion(),
+    uiVersion: fileStamp(uiFiles),
+    bootId,
+    reloadState: getReloadState(),
+    autoReload: snap.autoReload,
+    recentProjects: getRecentProjects(),
     hooksActive: getHooksActive(),
     threads: getThreads(),
     ecosystem: getEcosystem(),
@@ -350,7 +376,52 @@ app.api("/tools/ignore-scan", (x) => scanIgnore(String(x?.dir || "")));
 app.api("/tools/ignore-apply", (x) => applyIgnore(String(x?.dir || "")));
 app.api("/tools/clean-cache", () => cleanCache());
 app.api("/tools/clear-memory", () => clearMemory());
+app.api("/reload/antigravity", () => {
+  if (!existsSync(exe)) throw new Error("Launcher introuvable.");
+  const child = spawn(exe, ["--restart-antigravity"], { cwd: here, windowsHide: true, stdio: "ignore", detached: true });
+  child.unref();
+  return { ok: true };
+});
+app.api("/reload/dismiss", () => ({ ok: true, reloadState: clearReloadNeeded() }));
+app.api("/tools/auto-reload", (x) => ({ ok: true, autoReload: setAutoReload(Boolean(x?.enabled)) }));
+app.api("/tools/open-launcher", () => {
+  if (!existsSync(exe)) throw new Error("Launcher introuvable.");
+  const child = spawn(exe, ["--show"], { cwd: here, windowsHide: true, stdio: "ignore", detached: true });
+  child.unref();
+  return { ok: true };
+});
+app.api("/tools/open-config", () => {
+  const child = spawn("explorer.exe", [root], { windowsHide: false, stdio: "ignore", detached: true });
+  child.unref();
+  return { ok: true };
+});
+app.api("/tools/browse-folder", () => browseFolder());
+app.api("/tools/recent-projects", () => ({ projects: getRecentProjects() }));
+
+ensurePluginHooksActive();
+autoClearReloadIfAntigravityRestarted();
 syncWorkflowRule();
 refreshRtk(true);
+
+const supervisor = setInterval(() => {
+  try {
+    autoClearReloadIfAntigravityRestarted();
+    if (!hasRunningJob() && fileStamp(codeFiles) !== initialCodeStamp) {
+      clearInterval(supervisor);
+      setTimeout(() => process.exit(0), 250);
+      return;
+    }
+    const cfg = read(config, null);
+    const enabled = check(cfg) ? cfg.enabled : true;
+    const latest = read(state, {});
+    const offlineFor = Date.now() - (Number(latest?.time) || 0);
+    if (enabled && offlineFor > 45000 && Date.now() - lastAutoLaunchAt > 60000) {
+      lastAutoLaunchAt = Date.now();
+      launch();
+    }
+  } catch { }
+}, 4000);
+supervisor.unref?.();
+
 await app.run();
 launch();

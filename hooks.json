@@ -7,7 +7,7 @@
     "Stop": [{"type":"command","command":"node ./scripts/compact-guard.mjs","timeout":5}]
   },
   "eco-read-guard": {
-    "enabled": false,
+    "enabled": true,
     "PreToolUse": [
       {
         "matcher": "read_file",
@@ -16,7 +16,7 @@
     ]
   },
   "eco-shell-guard": {
-    "enabled": false,
+    "enabled": true,
     "PreToolUse": [
       {
         "matcher": "run_command",
@@ -25,7 +25,7 @@
     ]
   },
   "eco-persistent-mode": {
-    "enabled": false,
+    "enabled": true,
     "PreToolUse": [
       {
         "matcher": "*",
@@ -42,7 +42,7 @@
     "Stop": [{"type":"command","command":"node ./scripts/eco-persistent-guard.mjs","timeout":5}]
   },
   "eco-auto-verify": {
-    "enabled": false,
+    "enabled": true,
     "PostToolUse": [
       {
         "matcher": "edit_file|write_file",
@@ -52,11 +52,11 @@
     "PreInvocation": [{"type":"command","command":"node ./scripts/eco-auto-verify.mjs","timeout":3}]
   },
   "eco-smart-context": {
-    "enabled": false,
+    "enabled": true,
     "SessionStart": [{"type":"command","command":"node ./scripts/eco-smart-context.mjs","timeout":5}]
   },
   "eco-memory": {
-    "enabled": false,
+    "enabled": true,
     "PostToolUse": [
       {
         "matcher": "run_command",

@@ -32,6 +32,9 @@ const QO_SCRIPTS = join(QO_DIR, "scripts");
 
 const CMD_OUT_DIR = join(HOME, ".gemini", "antigravity", "cache", "cmd_out");
 const MEMORY_DIR = join(ROOT, "memory");
+const RELOAD_FILE = join(ROOT, "reload-needed.json");
+const NATIVE_HOOK_KEYS = ["eco-read-guard", "eco-shell-guard", "eco-persistent-mode", "eco-auto-verify", "eco-smart-context", "eco-memory"];
+const HOT_TOGGLE_IDS = new Set(["rtk", "eco-read-guard", "flash-agents", "persistent-mode", "auto-verify", "smart-context", "project-memory"]);
 
 mkdirSync(ROOT, { recursive: true });
 
@@ -64,7 +67,8 @@ function readAddonsCfg() {
     },
     autoVerify: { enabled: Boolean(d?.autoVerify?.enabled) },
     smartContext: { enabled: Boolean(d?.smartContext?.enabled) },
-    projectMemory: { enabled: Boolean(d?.projectMemory?.enabled) }
+    projectMemory: { enabled: Boolean(d?.projectMemory?.enabled) },
+    autoReload: d?.autoReload !== false
   };
 }
 
@@ -172,7 +176,134 @@ export function toggleWatchdogConflict(disable) {
   }
   hooks["quota-context-watchdog"].enabled = !disable;
   writeAtomic(QO_HOOKS, hooks);
+  markReloadNeeded("Rappel redondant quota-optimizer modifié");
   return getWatchdogConflict();
+}
+
+function getAntigravityPid() {
+  try {
+    const out = readFileSync(join(ROOT, "status.json"), "utf8");
+    const s = JSON.parse(out);
+    if (Number.isInteger(s?.agPid) && s.agPid > 0) return s.agPid;
+  } catch { }
+  return 0;
+}
+
+export function getReloadState() {
+  const cur = readJson(RELOAD_FILE, null);
+  if (!cur || !cur.needed) return { needed: false, reasons: [], since: 0, agPid: 0 };
+  return {
+    needed: true,
+    reasons: Array.isArray(cur.reasons) ? cur.reasons.filter(r => typeof r === "string" && r).slice(0, 6) : [],
+    since: Number(cur.since) || Date.now(),
+    agPid: Number(cur.agPid) || 0
+  };
+}
+
+export function markReloadNeeded(reason) {
+  const cur = getReloadState();
+  const reasons = cur.needed ? [...cur.reasons] : [];
+  const label = String(reason || "").trim();
+  if (label && !reasons.includes(label)) reasons.push(label);
+  const next = {
+    needed: true,
+    reasons: reasons.slice(-6),
+    since: cur.needed && cur.since ? cur.since : Date.now(),
+    agPid: cur.needed && cur.agPid ? cur.agPid : getAntigravityPid()
+  };
+  writeAtomic(RELOAD_FILE, next);
+  return next;
+}
+
+export function clearReloadNeeded() {
+  try {
+    if (existsSync(RELOAD_FILE)) unlinkSync(RELOAD_FILE);
+  } catch { }
+  return { needed: false, reasons: [], since: 0, agPid: 0 };
+}
+
+export function autoClearReloadIfAntigravityRestarted() {
+  const cur = getReloadState();
+  if (!cur.needed || !cur.agPid) return false;
+  const nowPid = getAntigravityPid();
+  if (nowPid > 0 && nowPid !== cur.agPid) {
+    clearReloadNeeded();
+    return true;
+  }
+  return false;
+}
+
+export function setAutoReload(enabled) {
+  const cfg = readAddonsCfg();
+  cfg.autoReload = Boolean(enabled);
+  saveAddonsCfg(cfg);
+  return cfg.autoReload;
+}
+
+export function ensurePluginHooksActive() {
+  try {
+    if (!existsSync(PLUGIN_HOOKS)) return false;
+    const hooks = readJson(PLUGIN_HOOKS, null);
+    if (!hooks || typeof hooks !== "object") return false;
+    let changed = false;
+    for (const key of NATIVE_HOOK_KEYS) {
+      if (hooks[key] && hooks[key].enabled === false) {
+        hooks[key].enabled = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      writeAtomic(PLUGIN_HOOKS, hooks);
+      markReloadNeeded("Hooks natifs à chaud activés");
+    }
+    return changed;
+  } catch {
+    return false;
+  }
+}
+
+export function getRecentProjects() {
+  const seen = new Set();
+  const list = [];
+  const push = (dir, source) => {
+    if (!dir || typeof dir !== "string") return;
+    const clean = resolve(dir);
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    try {
+      if (!existsSync(clean) || !statSync(clean).isDirectory()) return;
+      seen.add(key);
+      list.push({ path: clean, name: clean.split(/[\\/]/).filter(Boolean).pop() || clean, source });
+    } catch { }
+  };
+  try {
+    for (const entry of readdirSync(MEMORY_DIR, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+      const data = readJson(join(MEMORY_DIR, entry.name), null);
+      if (data?.workspace) push(data.workspace, "mémoire");
+    }
+  } catch { }
+  try {
+    const scratch = join(HOME, ".gemini", "antigravity", "scratch");
+    if (existsSync(scratch)) {
+      for (const entry of readdirSync(scratch, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        push(join(scratch, entry.name), "scratch");
+      }
+    }
+  } catch { }
+  return list.slice(0, 8);
+}
+
+export function browseFolder() {
+  return new Promise((resolvePromise) => {
+    const ps = "$s=New-Object -ComObject Shell.Application;$f=$s.BrowseForFolder(0,'Choisir un dossier de projet',0x241,0);if($f){[Console]::Out.Write($f.Self.Path)}";
+    execFile("powershell.exe", ["-NoProfile", "-STA", "-Command", ps], { timeout: 60000, windowsHide: true }, (err, stdout) => {
+      if (err) return resolvePromise({ path: "", cancelled: true });
+      const p = String(stdout || "").trim();
+      resolvePromise({ path: p, cancelled: !p });
+    });
+  });
 }
 
 function hasMcpIn(file, serverKey) {
@@ -619,8 +750,7 @@ export function setupAddon(id, enabled) {
       if (enabled && !findExecutable(["rtk"])) throw new Error("RTK non installé. Clique sur Installer d'abord.");
       cfg.shellGuard.enabled = Boolean(enabled);
       saveAddonsCfg(cfg);
-      setPluginHookEnabled("eco-shell-guard", Boolean(enabled));
-      reloadRequired = true;
+      reloadRequired = ensurePluginHooksActive();
       break;
     }
     case "context-mode": {
@@ -633,6 +763,7 @@ export function setupAddon(id, enabled) {
         setMcpServer("context-mode", null);
       }
       reloadRequired = true;
+      markReloadNeeded(`Context Mode ${enabled ? "activé" : "désactivé"}`);
       break;
     }
     case "repomix": {
@@ -656,6 +787,7 @@ export function setupAddon(id, enabled) {
         setMcpServer("repomix", null);
       }
       reloadRequired = true;
+      markReloadNeeded(`Repomix ${enabled ? "activé" : "désactivé"}`);
       break;
     }
     case "jcodemunch": {
@@ -667,6 +799,7 @@ export function setupAddon(id, enabled) {
         setMcpServer("jcodemunch", null);
       }
       reloadRequired = true;
+      markReloadNeeded(`jCodeMunch ${enabled ? "activé" : "désactivé"}`);
       break;
     }
     case "serena": {
@@ -684,13 +817,13 @@ export function setupAddon(id, enabled) {
         setMcpServer("serena", null);
       }
       reloadRequired = true;
+      markReloadNeeded(`Serena ${enabled ? "activé" : "désactivé"}`);
       break;
     }
     case "eco-read-guard": {
       cfg.readGuard.enabled = Boolean(enabled);
       saveAddonsCfg(cfg);
-      setPluginHookEnabled("eco-read-guard", Boolean(enabled));
-      reloadRequired = true;
+      reloadRequired = ensurePluginHooksActive();
       break;
     }
     case "flash-agents": {
@@ -706,35 +839,31 @@ export function setupAddon(id, enabled) {
       }
       cfg.flashAgents.enabled = Boolean(enabled);
       saveAddonsCfg(cfg);
-      reloadRequired = true;
+      reloadRequired = false;
       break;
     }
     case "persistent-mode": {
       cfg.persistentMode.enabled = Boolean(enabled);
       saveAddonsCfg(cfg);
-      setPluginHookEnabled("eco-persistent-mode", Boolean(enabled));
-      reloadRequired = true;
+      reloadRequired = ensurePluginHooksActive();
       break;
     }
     case "auto-verify": {
       cfg.autoVerify.enabled = Boolean(enabled);
       saveAddonsCfg(cfg);
-      setPluginHookEnabled("eco-auto-verify", Boolean(enabled));
-      reloadRequired = true;
+      reloadRequired = ensurePluginHooksActive();
       break;
     }
     case "smart-context": {
       cfg.smartContext.enabled = Boolean(enabled);
       saveAddonsCfg(cfg);
-      setPluginHookEnabled("eco-smart-context", Boolean(enabled));
-      reloadRequired = true;
+      reloadRequired = ensurePluginHooksActive();
       break;
     }
     case "project-memory": {
       cfg.projectMemory.enabled = Boolean(enabled);
       saveAddonsCfg(cfg);
-      setPluginHookEnabled("eco-memory", Boolean(enabled));
-      reloadRequired = true;
+      reloadRequired = ensurePluginHooksActive();
       break;
     }
     default:
@@ -742,7 +871,7 @@ export function setupAddon(id, enabled) {
   }
 
   try { syncWorkflowRule(); } catch { }
-  return { ok: true, reloadRequired };
+  return { ok: true, reloadRequired, appliedLive: !reloadRequired, reloadState: getReloadState() };
 }
 
 function hasQuotaOptimizerRules() {
@@ -761,9 +890,9 @@ export function setPersistentConfig(patch = {}) {
   }
   if (typeof patch.autoContinue === "boolean") cur.autoContinue = patch.autoContinue;
   saveAddonsCfg(cfg);
-  try { setPluginHookEnabled("eco-persistent-mode", cur.enabled); } catch { }
+  const reloadRequired = ensurePluginHooksActive();
   try { syncWorkflowRule(); } catch { }
-  return cur;
+  return { ...cur, reloadRequired, appliedLive: !reloadRequired, reloadState: getReloadState() };
 }
 
 export function syncWorkflowRule() {
@@ -1300,17 +1429,38 @@ export function applyIgnore(dir) {
   return { path: ignorePath, added: toAdd.length, scan: scanIgnore(scan.dir) };
 }
 
+function getMissingPrereq(id, runtimes) {
+  switch (id) {
+    case "context-mode":
+    case "repomix":
+      return runtimes.npm?.available ? null : { name: "Node.js / npm", url: "https://nodejs.org/" };
+    case "jcodemunch":
+      return (runtimes.uv?.available || runtimes.python?.available) ? null : { name: "uv ou Python", url: "https://docs.astral.sh/uv/" };
+    case "serena":
+      return runtimes.uv?.available ? null : { name: "uv", url: "https://docs.astral.sh/uv/" };
+    case "rg-fd":
+      return runtimes.winget?.available ? null : { name: "WinGet", url: "https://learn.microsoft.com/windows/package-manager/winget/" };
+    default:
+      return null;
+  }
+}
+
+export function hasRunningJob() {
+  for (const job of jobs.values()) {
+    if (job.status === "running") return true;
+  }
+  return false;
+}
+
 function computeScore(autoCompactEnabled, addons, cfg, watchdogConflict) {
   let score = 0;
-  if (autoCompactEnabled) score += 25;
-  const hasCli = addons.some(a => (a.id === "rtk" || a.id === "context-mode" || a.id === "repomix") && a.configured);
-  if (hasCli) score += 20;
-  const hasCode = addons.some(a => (a.id === "jcodemunch" || a.id === "serena") && a.configured);
-  if (hasCode) score += 20;
-  const hasReadGuard = addons.some(a => a.id === "eco-read-guard" && a.configured);
-  if (hasReadGuard) score += 15;
-  const hasFlash = addons.some(a => a.id === "flash-agents" && a.configured);
-  if (hasFlash) score += 10;
+  if (autoCompactEnabled) score += 20;
+  if (addons.some(a => (a.id === "rtk" || a.id === "context-mode" || a.id === "repomix") && a.configured)) score += 15;
+  if (addons.some(a => (a.id === "jcodemunch" || a.id === "serena") && a.configured)) score += 15;
+  if (addons.some(a => a.id === "eco-read-guard" && a.configured)) score += 10;
+  if (addons.some(a => a.id === "flash-agents" && a.configured)) score += 10;
+  if (addons.some(a => a.id === "persistent-mode" && a.configured)) score += 10;
+  if (addons.some(a => ["auto-verify", "smart-context", "project-memory"].includes(a.id) && a.configured)) score += 10;
   if (cfg.outputMode !== "off") score += 5;
   if (!watchdogConflict.active) score += 5;
   return Math.min(100, score);
@@ -1367,7 +1517,16 @@ function buildPresetsStatus(autoCompactEnabled, addons, cfg, watchdogConflict) {
 
 export function getAddonsSnapshot(autoCompactEnabled = true) {
   const cfg = readAddonsCfg();
-  const addons = ADDON_CATALOG.map(def => ({ ...def, ...detectAddonState(def, cfg) }));
+  const runtimes = getRuntimes(false);
+  const addons = ADDON_CATALOG.map(def => {
+    const st = detectAddonState(def, cfg);
+    return {
+      ...def,
+      ...st,
+      hotToggle: HOT_TOGGLE_IDS.has(def.id),
+      missingPrereq: st.installed ? null : getMissingPrereq(def.id, runtimes)
+    };
+  });
   const watchdogConflict = getWatchdogConflict();
   const score = computeScore(autoCompactEnabled, addons, cfg, watchdogConflict);
   const configuredCount = addons.filter(a => a.configured).length;
@@ -1380,12 +1539,15 @@ export function getAddonsSnapshot(autoCompactEnabled = true) {
     totalWithCore: addons.length + 1,
     addons,
     presets,
-    runtimes: getRuntimes(false),
+    runtimes,
     outputMode: cfg.outputMode,
     persistentMode: cfg.persistentMode,
+    autoReload: cfg.autoReload,
+    reloadState: getReloadState(),
+    recentProjects: getRecentProjects(),
     watchdogConflict,
     cache: getCacheStats(),
     memoryStats: getMemoryStats(),
-    reloadHint: "Après activation ou désactivation d'un outil, recharge Antigravity pour l'appliquer."
+    reloadHint: "Les modules intégrés s’appliquent à chaud ; les serveurs MCP déclenchent un rechargement automatique d’Antigravity au repos."
   };
 }

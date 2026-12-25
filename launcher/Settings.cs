@@ -2,12 +2,123 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 namespace AutoCompact;
 record PersistentConfig(bool enabled=false, int stallSeconds=180, int maxRepeats=3, bool autoContinue=true);
+record AddonsSnapshot(
+    bool readGuard=false,
+    bool persistentMode=false,
+    bool autoVerify=false,
+    bool smartContext=false,
+    bool projectMemory=false,
+    string outputMode="off",
+    bool autoReload=true
+);
+record ReloadInfo(bool needed, string[] reasons, long since, int agPid);
 record Settings(int threshold=50, bool enabled=true, bool notify=true)
 {
     internal static string FileName=>Path.Combine(Program.Folder,"settings.json");
     internal static string AddonsFile=>Path.Combine(Program.Folder,"addons.json");
     internal static string PersistStatsFile=>Path.Combine(Program.Folder,"persist-stats.json");
+    internal static string ReloadFile=>Path.Combine(Program.Folder,"reload-needed.json");
     internal static readonly string GuardDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".gemini","autocompact");
+    internal static readonly string PluginDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".gemini","config","plugins","autocompact");
+    internal static string OutputRuleFile=>Path.Combine(PluginDir,"rules","ecogravity-output.md");
+
+    static JsonObject LoadJsonObject(string path)
+    {
+        try {
+            if (!File.Exists(path)) return new JsonObject();
+            return JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? new JsonObject();
+        } catch { return new JsonObject(); }
+    }
+
+    static void SaveRawObject(string path, JsonObject obj)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var tmp = path + ".new";
+        File.WriteAllText(tmp, obj.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
+        File.Move(tmp, path, true);
+    }
+
+    internal static AddonsSnapshot LoadAddons()
+    {
+        var obj = LoadJsonObject(AddonsFile);
+        var mode = obj["outputMode"]?.GetValue<string>() ?? "off";
+        if (mode is not ("off" or "concis" or "caveman")) mode = "off";
+        return new AddonsSnapshot(
+            readGuard: obj["readGuard"]?["enabled"]?.GetValue<bool>() == true,
+            persistentMode: obj["persistentMode"]?["enabled"]?.GetValue<bool>() == true,
+            autoVerify: obj["autoVerify"]?["enabled"]?.GetValue<bool>() == true,
+            smartContext: obj["smartContext"]?["enabled"]?.GetValue<bool>() == true,
+            projectMemory: obj["projectMemory"]?["enabled"]?.GetValue<bool>() == true,
+            outputMode: mode,
+            autoReload: obj["autoReload"] == null || obj["autoReload"]!.GetValue<bool>()
+        );
+    }
+
+    internal static void PatchAddons(Action<JsonObject> mutate)
+    {
+        var obj = LoadJsonObject(AddonsFile);
+        mutate(obj);
+        SaveRawObject(AddonsFile, obj);
+    }
+
+    internal static void SetNestedEnabled(JsonObject root, string key, bool enabled)
+    {
+        var node = root[key] as JsonObject ?? new JsonObject();
+        node["enabled"] = enabled;
+        root[key] = node;
+    }
+
+    internal static void SyncOutputRule(string mode)
+    {
+        try {
+            if (mode == "off") {
+                TryDelete(OutputRuleFile);
+                return;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(OutputRuleFile)!);
+            var content = mode == "concis"
+                ? "# EcoGravity — Mode Concis\n\n- Répondre en français clair, direct, sans formule de politesse ni récapitulatif redondant.\n- Garder le code, les chemins, les chiffres et les erreurs exacts.\n- Aller droit à la solution en puces courtes.\n"
+                : "# EcoGravity — Mode Caveman\n\n- Style télégraphique maximal en français : zéro blabla, zéro transition, zéro politesse.\n- Préserver intégralement code, commandes, chemins, chiffres et erreurs exactes.\n- Format court : fait -> action -> résultat.\n";
+            var tmp = OutputRuleFile + ".tmp";
+            File.WriteAllText(tmp, content);
+            File.Move(tmp, OutputRuleFile, true);
+        } catch { }
+    }
+
+    internal static ReloadInfo ReadReloadState()
+    {
+        try {
+            if (!File.Exists(ReloadFile)) return new ReloadInfo(false, [], 0, 0);
+            var node = JsonNode.Parse(File.ReadAllText(ReloadFile));
+            if (node?["needed"]?.GetValue<bool>() != true) return new ReloadInfo(false, [], 0, 0);
+            var reasons = node["reasons"]?.AsArray().Select(n => n?.ToString() ?? "").Where(s => s.Length > 0).ToArray() ?? [];
+            long since = node["since"]?.GetValue<long>() ?? 0;
+            int agPid = node["agPid"]?.GetValue<int>() ?? 0;
+            return new ReloadInfo(true, reasons, since, agPid);
+        } catch { return new ReloadInfo(false, [], 0, 0); }
+    }
+
+    internal static void MarkReloadNeeded(string reason)
+    {
+        try {
+            var cur = ReadReloadState();
+            var list = cur.needed ? cur.reasons.ToList() : new List<string>();
+            var r = reason.Trim();
+            if (r.Length > 0 && !list.Contains(r)) list.Add(r);
+            if (list.Count > 6) list = list.Skip(list.Count - 6).ToList();
+            var obj = new JsonObject
+            {
+                ["needed"] = true,
+                ["reasons"] = new JsonArray(list.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+                ["since"] = cur.needed && cur.since > 0 ? cur.since : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                ["agPid"] = cur.needed && cur.agPid > 0 ? cur.agPid : Installer.GetAntigravityPid()
+            };
+            SaveRawObject(ReloadFile, obj);
+        } catch { }
+    }
+
+    internal static void ClearReloadNeeded() => TryDelete(ReloadFile);
+
     internal static PersistentConfig LoadPersistent()
     {
         try {

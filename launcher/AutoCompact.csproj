@@ -11,8 +11,34 @@
     <DebugType>none</DebugType>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>AutoCompact</AssemblyName>
-    <ApplicationIcon>logo.ico</ApplicationIcon><Version>2.3.0</Version>
-    <Description>EcoGravity — Compression automatique du contexte pour Antigravity</Description>
+    <ApplicationIcon>logo.ico</ApplicationIcon>
+    <Version>2.4.0</Version>
+    <Description>EcoGravity — Suite modulaire d'économie de quota et configurateur pour Antigravity</Description>
   </PropertyGroup>
-</Project>
 
+  <Target Name="PackPluginBundle" BeforeTargets="PrepareForBuild;BeforeResGen;AssignTargetPaths;PrepareResources;CoreCompile">
+    <PropertyGroup>
+      <_RepoRoot>$(MSBuildProjectDirectory)\..</_RepoRoot>
+      <_StageDir>$(IntermediateOutputPath)plugin_stage</_StageDir>
+      <_BundleZip>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)plugin-bundle.zip</_BundleZip>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RootFiles Include="$(_RepoRoot)\plugin.json;$(_RepoRoot)\hooks.json;$(_RepoRoot)\notice.cjs" />
+      <_ScriptFiles Include="$(_RepoRoot)\scripts\*.mjs;$(_RepoRoot)\scripts\*.ps1" />
+      <_PanelFiles Include="$(_RepoRoot)\sidecars\panel\*.mjs;$(_RepoRoot)\sidecars\panel\*.html;$(_RepoRoot)\sidecars\panel\*.json;$(_RepoRoot)\sidecars\panel\*.woff2" />
+    </ItemGroup>
+    <RemoveDir Directories="$(_StageDir)" />
+    <Delete Files="$(_BundleZip)" />
+    <MakeDir Directories="$(_StageDir);$(_StageDir)\scripts;$(_StageDir)\sidecars\panel" />
+    <Copy SourceFiles="@(_RootFiles)" DestinationFolder="$(_StageDir)" />
+    <Copy SourceFiles="@(_ScriptFiles)" DestinationFolder="$(_StageDir)\scripts" />
+    <Copy SourceFiles="@(_PanelFiles)" DestinationFolder="$(_StageDir)\sidecars\panel" />
+    <ZipDirectory SourceDirectory="$(_StageDir)" DestinationFile="$(_BundleZip)" Overwrite="true" />
+    <ItemGroup>
+      <EmbeddedResource Remove="$(_BundleZip)" />
+      <EmbeddedResource Include="$(_BundleZip)">
+        <LogicalName>EcoGravity.plugin-bundle.zip</LogicalName>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
+</Project>

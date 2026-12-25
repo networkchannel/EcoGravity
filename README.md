@@ -1,62 +1,64 @@
 # EcoGravity
 
-Suite modulaire d’économie de quota pour **Antigravity** (Windows x64).
+Suite modulaire d’économie de quota, de stabilité et d’intelligence pour **Antigravity** (Windows x64).
 
-## Contenu
+## Installation rapide (public)
 
-- **AutoCompact** : compresse automatiquement la conversation avant le plafond de contexte, sans interrompre la tâche en cours, avec bannière discrète dans le fil.
-- **Persistent Mode** : watchdog anti-freeze et anti-boucle (détection des tâches terminal bloquées sans écriture de log, injection automatique de `NotificationTimeoutSeconds` et drapeaux non interactifs, coupure des boucles d'appels identiques/ping-pong et reprise automatique après interruption).
-- **Auto-Verify** : vérifie la syntaxe des fichiers modifiés (`.json`, `.js`/`.mjs`/`.cjs`, `.py`, `.ps1`, `.html`) sans exécuter le code ; 0 jeton si valide, retour immédiat si erreur.
-- **Smart Context** : injecte au démarrage de session un brief compact (stack, arborescence, branche Git, leçons mémoire) plafonné à ~400 jetons.
-- **Project Memory** : mémorise passivement en local les corrections de commandes par projet (filtrage strict anti-secrets) pour éviter de répéter les mêmes erreurs.
-- **Packs d’add-ons en 1 clic** (depuis l’onglet **Add-ons**) :
-  - **Essentiel** : AutoCompact, RTK, Eco Read Guard, Ripgrep + fd, style Concis.
-  - **Développeur** : tout Essentiel + Context Mode MCP, jCodeMunch MCP, sous-agents Flash.
-  - **Complet** : tout Développeur + Repomix MCP, Serena MCP (dashboard navigateur désactivé par défaut).
-- **Outils** : style de réponse (`Normal` / `Concis` / `Ultra-court`), générateur `.antigravityignore` et nettoyage du cache temporaire.
-- **Launcher Windows (`AutoCompact.exe`)** : moniteur léger en lecture seule (démarrage avec Windows et vérification des mises à jour GitHub, compatible dépôt privé via `gh`). Tous les réglages EcoGravity se font directement dans Antigravity.
+### Option 1 — En 1 clic (recommandé)
+Télécharge **`AutoCompact.exe`** depuis la [dernière release GitHub](https://github.com/networkchannel/EcoGravity/releases/latest) et lance-le.
+
+Le **configurateur intégré** embarque tout le plugin (aucun `git clone` nécessaire), vérifie Antigravity & Node.js, te laisse choisir un profil (**Essentiel**, **Minimal** ou **Avancé**), et installe EcoGravity en 1 clic sans jamais écraser tes fichiers locaux (`mcp_config.json`, `rules/`, `agents/`).
+
+### Option 2 — En 1 ligne PowerShell
+```powershell
+irm https://raw.githubusercontent.com/networkchannel/EcoGravity/main/install.ps1 | iex
+```
+Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` si absents, vérifie la signature **SHA-256** de `AutoCompact.exe` et ouvre le configurateur.
+
+## Nouveautés v2.4.0
+
+- **Rechargement automatique intelligent** :
+  - Les **6 modules intégrés** (`Persistent Mode`, `Auto-Verify`, `Smart Context`, `Project Memory`, `Eco Read Guard`, `RTK`) s’activent **à chaud** sans redémarrer Antigravity.
+  - Les modifications de serveurs **MCP** affichent une bannière globale avec compte à rebours annulable (12 s au repos) qui relance proprement Antigravity.
+  - Le panneau Sidecar détecte et recharge automatiquement son interface/code après mise à jour.
+- **Interface Sidecar plus propre & pédagogique** :
+  - **Guide de démarrage rapide** en 3 étapes (masquable, rouvrable via `? Guide`) + tiroir **Comment ça marche ? (30 s)**.
+  - Recherche rapide + filtre **Intelligence** dans les Add-ons, badges `À chaud` / `Rechargement auto`, prérequis manquants avec lien direct.
+  - Sélecteur de dossier natif **`Parcourir…`** et puces de projets récents pour `.antigravityignore`.
+- **Launcher configurateur autonome (`AutoCompact.exe`)** :
+  - 3 onglets (**Tableau de bord**, **Configuration**, **Installation**), synchro en direct avec le panneau Antigravity.
+  - Mise à jour **1-clic** vérifiée SHA-256 depuis GitHub Releases et désinstallation propre intégrée.
+
+## Modules inclus
+
+- **AutoCompact** : compresse automatiquement la conversation avant le plafond de contexte, sans interrompre la tâche en cours.
+- **Persistent Mode** : watchdog anti-freeze et anti-boucle avec reprise automatique.
+- **Auto-Verify** : contrôle syntaxique post-édition sans exécuter le code (`.json`, `.js`/`.mjs`/`.cjs`, `.py`, `.ps1`, `.html`).
+- **Smart Context** : mini-brief `SessionStart` (~400 jetons max : stack, arborescence, Git, leçons mémoire).
+- **Project Memory** : mémoire locale des corrections de commandes par projet (filtrage anti-secrets).
+- **Packs d’add-ons en 1 clic** : **Essentiel**, **Développeur** (recommandé) et **Complet**.
 
 ## Prérequis
 
 - Windows x64
 - Antigravity App
-- Node.js (requis pour les hooks et le panneau sidecar)
-- .NET Desktop Runtime 8 x64 (et SDK .NET 8 uniquement si tu recompiles le launcher)
+- Node.js (requis pour les hooks et le panneau sidecar — installable en 1 clic depuis le Launcher)
+- .NET Desktop Runtime 8 x64 (et SDK .NET 8 uniquement pour recompiler depuis les sources)
 
-## Installation
+## Développement local
 
 ```powershell
 git clone https://github.com/networkchannel/EcoGravity.git
 cd EcoGravity
-.\install.ps1
-```
-
-Recharge ensuite Antigravity. Le script installe le plugin dans `%USERPROFILE%\.gemini\config\plugins\autocompact` sans écraser tes fichiers locaux (`mcp_config.json`, `rules/`, `agents/`), puis lance `AutoCompact.exe --tray`.
-
-## Recompiler ou mettre à jour
-
-```powershell
-# Récupérer la dernière version GitHub et réinstaller sans écraser mcp_config.json / rules/ / agents/
-.\install.ps1 -Update
-
-# Recompiler le launcher Windows
-.\install.ps1 -Build
+.\install.ps1 -Build   # compile AutoCompact.exe (bundle embarqué), déploie et lance
+.\install.ps1 -Update  # git pull + redéploiement sans écraser les configs locales
 ```
 
 ## CI/CD
 
-Chaque push de tag `v*` déclenche `.github/workflows/release.yml` (runner `windows-latest`, .NET 8) qui vérifie la syntaxe JS, compile `AutoCompact.exe` et publie la release GitHub automatiquement.
-
-## Structure du dépôt
-
-- `plugin.json`, `hooks.json`, `notice.cjs`, `AutoCompact.exe` : manifeste, hooks et binaire du moniteur Windows.
-- `scripts/` : hooks Node.js (`compact-guard.mjs`, `eco-read-guard.mjs`, `eco-shell-guard.mjs`).
-- `sidecars/panel/` : serveur et interface du panneau **EcoGravity**.
-- `launcher/` : code source C# (.NET 8 WinForms) de `AutoCompact.exe`.
-- `install.ps1` : script d’installation / mise à jour.
+Chaque push de tag `v*` déclenche `.github/workflows/release.yml` (`windows-latest`, .NET 8) qui valide JSON/JS, compile `AutoCompact.exe` avec le plugin embarqué, génère `AutoCompact.exe.sha256` et publie la GitHub Release automatiquement.
 
 ## Désinstallation
 
-1. Quitte `AutoCompact.exe` depuis la barre des tâches.
-2. Ferme Antigravity.
-3. Supprime `%USERPROFILE%\.gemini\config\plugins\autocompact` (et éventuellement `%LOCALAPPDATA%\AutoCompact-AG` pour effacer les réglages et l’historique).
+Ouvre le **Launcher EcoGravity** → onglet **Installation** → **Retirer**.
+Ou manuellement : quitte `AutoCompact.exe`, ferme Antigravity et supprime `%USERPROFILE%\.gemini\config\plugins\autocompact` (ainsi que `%LOCALAPPDATA%\AutoCompact-AG` pour effacer les réglages).

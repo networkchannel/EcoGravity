@@ -1,7 +1,7 @@
 {
   "name": "autocompact",
   "displayName": "EcoGravity",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "repository": "https://github.com/networkchannel/EcoGravity",
-  "description": "Suite modulaire d'économie de quota pour Antigravity : AutoCompact en direct, Persistent Mode, Auto-Verify, Smart Context, Project Memory, gestionnaire d'add-ons open-source (RTK, Context Mode, Repomix, jCodeMunch, Serena, Ripgrep/fd), compression des sorties, générateur .antigravityignore et purge de cache."
+  "description": "Suite modulaire d'économie de quota pour Antigravity : AutoCompact en direct, rechargement automatique intelligent, launcher configurateur autonome, Persistent Mode, Auto-Verify, Smart Context, Project Memory, add-ons open-source (RTK, Context Mode, Repomix, jCodeMunch, Serena, Ripgrep/fd), .antigravityignore et purge de cache."
 }

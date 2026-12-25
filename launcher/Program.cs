@@ -12,12 +12,29 @@ static class Program
     {
         CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo("fr-FR");
         if (args.Contains("--diagnostic")) { Diagnostic().GetAwaiter().GetResult(); return; }
-        bool hosted=args.Length==2 && args[0]=="--hosted";
-        if(hosted && int.TryParse(args[1],out var pid)) HostPid=pid;
-        using var owner=new Mutex(true,@"Local\AutoCompact-AG-1",out var first);
-        if (!first) { if(!hosted && !args.Contains("--tray")) PostMessage((IntPtr)0xffff,Wake,IntPtr.Zero,IntPtr.Zero); return; }
+        if (args.Contains("--restart-antigravity")) { Installer.RestartAntigravityAsync().GetAwaiter().GetResult(); return; }
+        if (args.Contains("--install-silent")) { Installer.InstallPlugin("essential", true, applyProfile: false); return; }
+        if (args.Length >= 2 && args[0] == "--apply-update" && int.TryParse(args[1], out var oldPid))
+        {
+            Installer.ApplyUpdate(oldPid);
+            return;
+        }
+        bool hosted = args.Length == 2 && args[0] == "--hosted";
+        if (hosted && int.TryParse(args[1], out var pid)) HostPid = pid;
+        bool wantShow = args.Contains("--show");
+        bool wantTray = hosted || args.Contains("--tray");
+        bool pluginInstalled = File.Exists(Path.Combine(Settings.PluginDir, "plugin.json"));
+        using var owner = new Mutex(true, @"Local\AutoCompact-AG-1", out var first);
+        if (!first)
+        {
+            if (wantShow || (!hosted && !args.Contains("--tray")))
+                PostMessage((IntPtr)0xffff, Wake, IntPtr.Zero, IntPtr.Zero);
+            return;
+        }
         ApplicationConfiguration.Initialize();
-        using var window=new PanelWindow(hosted || args.Contains("--tray"));
+        bool startHidden = wantTray && pluginInstalled && !wantShow;
+        string? initialTab = !pluginInstalled ? "install" : null;
+        using var window = new PanelWindow(startHidden, initialTab);
         Application.Run(window);
         GC.KeepAlive(owner);
     }
@@ -42,6 +59,9 @@ static class Program
                 Policy.Fresh(m,m with {Turn="changed"}) || Policy.Fresh(m,m with {Steps=6}) ||
                 Policy.Fresh(m,m with {Idle=false})) throw new Exception("Test");
             lines.Add("Règles de déclenchement OK");
+            bool hasBundle = Installer.HasEmbeddedBundle();
+            lines.Add($"Bundle embarqué : {(hasBundle ? "OK" : "ABSENT")}");
+            if (!hasBundle) throw new Exception("EcoGravity.plugin-bundle.zip manquant");
             lines.Add(JsonSerializer.Serialize(Hub.Command("demo")));
             using var hub=Hub.Find() ?? throw new Exception("Antigravity introuvable");
             lines.Add($"Antigravity {hub.Version}");

@@ -1036,6 +1036,197 @@ button, input { font: inherit; color: inherit; }
   .kv-grid { grid-template-columns: 1fr; gap: 3px; }
   .kv-v { margin-bottom: 6px; }
 }
+
+/* v2.4 — Auto-reload, pédagogie & ergonomie */
+.global-reload-wrap {
+  padding: 14px 26px 0;
+  max-width: 820px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+.reload-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid rgba(217, 119, 87, 0.45);
+}
+.reload-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.reload-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.reload-title { font-size: 13px; font-weight: 600; color: var(--fg); }
+.reload-sub { font-size: 12px; color: var(--fg-2); }
+.reload-actions { display: flex; align-items: center; gap: 8px; }
+.reload-progress {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.reload-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  width: 100%;
+  transition: width 0.25s linear;
+}
+.rail-guide-btn {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg-2);
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rail-guide-btn:hover { color: var(--fg); border-color: var(--fg-3); }
+.guide-card {
+  border-color: rgba(217, 119, 87, 0.35);
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  line-height: 1.4;
+}
+.guide-step.is-done { color: var(--fg); }
+.guide-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong, #45453e);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--fg-3);
+}
+.guide-step.is-done .guide-check {
+  background: rgba(76, 175, 120, 0.16);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.guide-edu-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 0 4px;
+}
+.guide-edu-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+.guide-edu-item strong { display: block; font-size: 12px; color: var(--fg); margin-bottom: 3px; }
+.guide-edu-item span { font-size: 11.5px; color: var(--fg-2); line-height: 1.38; display: block; }
+.addon-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.addon-toolbar .filter-bar { margin-bottom: 0; }
+.addon-search {
+  max-width: 220px;
+  min-width: 150px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+.badge-live {
+  background: rgba(76, 175, 120, 0.14);
+  color: var(--ok);
+  border-color: rgba(76, 175, 120, 0.28);
+}
+.badge-reload {
+  background: rgba(212, 161, 76, 0.14);
+  color: var(--warn);
+  border-color: rgba(212, 161, 76, 0.28);
+}
+.prereq-hint {
+  font-size: 11.5px;
+  color: var(--warn);
+  margin: 4px 0 0;
+}
+.prereq-hint a { color: var(--accent); text-decoration: underline; }
+.console-human {
+  font-size: 12.5px;
+  color: var(--fg);
+  padding: 8px 12px 4px;
+}
+.console-details {
+  padding: 0 12px 8px;
+}
+.console-details summary {
+  font-size: 11.5px;
+  color: var(--fg-3);
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+.project-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.project-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--fg-2);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.project-chip:hover { color: var(--fg); border-color: var(--fg-3); }
+.rt-cell a {
+  color: var(--accent);
+  font-size: 11px;
+  text-decoration: underline;
+}
+.ui-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  color: var(--fg);
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  z-index: 999;
+}
+@media (max-width: 720px) {
+  .global-reload-wrap { padding: 12px 14px 0; }
+  .guide-edu-list { grid-template-columns: 1fr; }
+  .addon-search { max-width: none; width: 100%; }
+}
 </style>
 </head>
 <body>
@@ -1081,10 +1272,29 @@ button, input { font: inherit; color: inherit; }
     <div class="rail-foot">
       <span class="dot" id="dot"></span>
       <span class="rail-status" id="dot-label">Connexion…</span>
+      <button type="button" class="rail-guide-btn" id="btn-toggle-guide" title="Afficher le guide de démarrage">? Guide</button>
     </div>
   </aside>
 
   <main class="main">
+    <div class="global-reload-wrap" id="reload-notice" hidden>
+      <div class="reload-bar">
+        <div class="reload-top">
+          <div class="reload-copy">
+            <span class="reload-title" id="reload-title">Rechargement d’Antigravity nécessaire</span>
+            <span class="reload-sub" id="reload-sub">Certains outils MCP nécessitent un redémarrage propre.</span>
+          </div>
+          <div class="reload-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-reload-now">Recharger maintenant</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-close-reload">Plus tard</button>
+          </div>
+        </div>
+        <div class="reload-progress" id="reload-progress" hidden>
+          <div class="reload-progress-fill" id="reload-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- TAB 1: ACCUEIL -->
     <section id="panel-home" role="tabpanel" aria-labelledby="tab-home">
       <div class="page">
@@ -1102,6 +1312,19 @@ button, input { font: inherit; color: inherit; }
         <div class="notice notice-warn" id="watchdog-notice" hidden>
           <span class="notice-text">Un rappel redondant de quota-optimizer est actif en parallèle d'AutoCompact.</span>
           <button type="button" class="btn btn-sm" id="btn-fix-watchdog">Désactiver</button>
+        </div>
+
+        <div class="section-block" id="onboarding-card" hidden>
+          <div class="card card-pad guide-card">
+            <div class="guide-head">
+              <div>
+                <span class="row-title">Démarrage rapide</span>
+                <span class="row-desc">3 repères pour vérifier que tout est prêt.</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-guide">Compris</button>
+            </div>
+            <div class="guide-steps" id="guide-steps"></div>
+          </div>
         </div>
 
         <div class="overview-grid">
@@ -1179,6 +1402,28 @@ button, input { font: inherit; color: inherit; }
         </div>
 
         <details class="more">
+          <summary>Comment ça marche ? (30 s)</summary>
+          <div class="guide-edu-list">
+            <div class="guide-edu-item">
+              <strong>Contexte &amp; jetons</strong>
+              <span>Chaque message et fichier lu remplit la mémoire de la conversation. Quand elle approche de 100 %, l’IA coûte plus cher et perd en précision.</span>
+            </div>
+            <div class="guide-edu-item">
+              <strong>Compression automatique</strong>
+              <span>Dès le seuil choisi (ex. 50 %), AutoCompact résume proprement le fil au repos sans interrompre ton travail en cours.</span>
+            </div>
+            <div class="guide-edu-item">
+              <strong>Modules à chaud</strong>
+              <span>Persistent Mode, Auto-Verify, Smart Context, Project Memory et Read Guard s’activent aussitôt, sans redémarrer Antigravity.</span>
+            </div>
+            <div class="guide-edu-item">
+              <strong>Score d’optimisation</strong>
+              <span>Indique la couverture globale de tes protections actives (0 à 100 %). Le pack « Développeur » couvre déjà l’essentiel.</span>
+            </div>
+          </div>
+        </details>
+
+        <details class="more">
           <summary>Détails techniques</summary>
           <div class="kv-grid" id="tech-details"></div>
         </details>
@@ -1198,11 +1443,6 @@ button, input { font: inherit; color: inherit; }
           </div>
         </div>
 
-        <div class="notice" id="reload-notice" hidden>
-          <span class="notice-text">Recharge Antigravity pour appliquer les outils modifiés.</span>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-reload">Fermer</button>
-        </div>
-
         <div class="console" id="console-box" hidden>
           <div class="console-head">
             <span id="console-title">Installation</span>
@@ -1211,7 +1451,11 @@ button, input { font: inherit; color: inherit; }
               <button type="button" class="btn btn-ghost btn-sm" id="btn-close-console">Fermer</button>
             </div>
           </div>
-          <pre class="console-logs" id="console-logs"></pre>
+          <div class="console-human" id="console-human"></div>
+          <details class="console-details" id="console-details">
+            <summary>Voir les logs techniques</summary>
+            <pre class="console-logs" id="console-logs"></pre>
+          </details>
         </div>
 
         <div class="section-block">
@@ -1226,11 +1470,15 @@ button, input { font: inherit; color: inherit; }
           <div class="section-head">
             <h2 class="section-title">Tous les add-ons</h2>
           </div>
-          <div class="filter-bar" id="cat-filters">
-            <button type="button" class="filter-btn is-active" data-cat="all">Tous</button>
-            <button type="button" class="filter-btn" data-cat="native">Intégrés</button>
-            <button type="button" class="filter-btn" data-cat="cli">Terminal</button>
-            <button type="button" class="filter-btn" data-cat="code">Code</button>
+          <div class="addon-toolbar">
+            <div class="filter-bar" id="cat-filters">
+              <button type="button" class="filter-btn is-active" data-cat="all">Tous</button>
+              <button type="button" class="filter-btn" data-cat="native">Intégrés</button>
+              <button type="button" class="filter-btn" data-cat="intel">Intelligence</button>
+              <button type="button" class="filter-btn" data-cat="cli">Terminal</button>
+              <button type="button" class="filter-btn" data-cat="code">Code</button>
+            </div>
+            <input type="search" class="text-input addon-search" id="addon-search" placeholder="Rechercher un outil…">
           </div>
           <div class="card" id="addon-list"></div>
         </div>
@@ -1271,13 +1519,43 @@ button, input { font: inherit; color: inherit; }
         <div class="section-block">
           <div class="card card-pad">
             <span class="row-title">Exclure les dossiers lourds (.antigravityignore)</span>
-            <span class="row-desc">Empêche l'assistant d'indexer node_modules, builds, caches et lockfiles dans un projet.</span>
+            <span class="row-desc">Empêche l’assistant de lire les fichiers inutiles (node_modules, builds, caches, lockfiles) dans un projet.</span>
             <div class="input-row">
               <input type="text" class="text-input" id="ignore-dir" placeholder="Chemin du dossier projet (ex. C:\Projets\mon-app)">
+              <button type="button" class="btn" id="btn-browse-ignore">Parcourir…</button>
               <button type="button" class="btn" id="btn-scan-ignore">Analyser</button>
               <button type="button" class="btn btn-primary" id="btn-apply-ignore">Appliquer</button>
             </div>
+            <div class="project-chips" id="recent-projects-chips" hidden></div>
             <div class="result-line" id="ignore-result" hidden></div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="card">
+            <div class="row">
+              <div class="row-copy">
+                <span class="row-title">Rechargement automatique (au repos)</span>
+                <span class="row-desc">Relance proprement Antigravity après un court compte à rebours quand un outil MCP est modifié et qu’aucune conversation n’est en cours.</span>
+              </div>
+              <div class="row-actions">
+                <label class="switch" aria-label="Rechargement automatique d’Antigravity">
+                  <input type="checkbox" id="auto-reload-switch">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-copy">
+                <span class="row-title">Application &amp; fichiers</span>
+                <span class="row-desc">Accès rapide au configurateur Windows, au rechargement ou au dossier des réglages.</span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm" id="btn-tools-reload">Recharger Antigravity</button>
+                <button type="button" class="btn btn-sm" id="btn-open-launcher">Ouvrir le Launcher</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-open-config">Dossier config</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1335,31 +1613,42 @@ const fmtBytes = b => {
 };
 
 const ADDON_COPY = {
-  rtk: { tag: '−60 à −90 %', short: 'RTK', desc: 'Raccourcit automatiquement les sorties terminal trop longues.' },
-  'context-mode': { tag: 'Logs locaux', short: 'Context Mode', desc: 'Garde les gros logs hors de la conversation via un index local.' },
-  repomix: { tag: '−70 % dépôt', short: 'Repomix', desc: 'Résume la structure d’un projet entier à la demande.' },
-  jcodemunch: { tag: 'Lecture ciblée', short: 'jCodeMunch', desc: 'Lit uniquement la fonction utile au lieu de tout le fichier.' },
-  serena: { tag: 'Navigation LSP', short: 'Serena', desc: 'Navigue et édite par symbole sans charger tout le projet.' },
-  'rg-fd': { tag: 'Recherche rapide', short: 'Ripgrep + fd', desc: 'Parcourt le code en ignorant automatiquement les fichiers parasites.' },
-  'eco-read-guard': { tag: 'Anti-bruit', short: 'Eco Read Guard', desc: 'Bloque les binaires et limite la taille des lectures de fichiers.' },
-  'flash-agents': { tag: 'Modèle léger', short: 'Sous-agents Flash', desc: 'Délègue l’exploration et les tâches mécaniques sur un modèle léger.' },
-  'persistent-mode': { tag: 'Anti-freeze', short: 'Persistent Mode', desc: 'Libère les tâches terminal bloquées et coupe les boucles infinies.' },
-  'auto-verify': { tag: 'Zéro erreur', short: 'Auto-Verify', desc: 'Vérifie la syntaxe après édition sans exécuter le code.' },
-  'smart-context': { tag: 'Orientation −70 %', short: 'Smart Context', desc: 'Injecte un mini-brief (stack, arborescence, Git) de ~400 jetons.' },
-  'project-memory': { tag: 'Mémoire locale', short: 'Project Memory', desc: 'Mémorise les corrections de commandes par projet (anti-secrets).' }
+  rtk: { tag: '−60 à −90 %', short: 'RTK', desc: 'Résume automatiquement les réponses longues des commandes terminal.' },
+  'context-mode': { tag: 'Logs légers', short: 'Context Mode', desc: 'Évite de remplir la conversation avec les gros logs et résultats de scripts.' },
+  repomix: { tag: 'Vue projet', short: 'Repomix', desc: 'Donne une vue condensée d’un gros projet quand tu en as besoin.' },
+  jcodemunch: { tag: 'Lecture ciblée', short: 'jCodeMunch', desc: 'Lit uniquement la fonction utile au lieu de charger tout le fichier.' },
+  serena: { tag: 'Édition précise', short: 'Serena', desc: 'Aide l’IA à naviguer directement vers la bonne fonction dans le code.' },
+  'rg-fd': { tag: 'Recherche rapide', short: 'Ripgrep + fd', desc: 'Trouve les fichiers et textes plus vite en ignorant les dossiers lourds.' },
+  'eco-read-guard': { tag: 'Anti-bruit', short: 'Eco Read Guard', desc: 'Empêche de lire les fichiers binaires ou trop volumineux par erreur.' },
+  'flash-agents': { tag: 'Modèle léger', short: 'Sous-agents Flash', desc: 'Confie les recherches simples à un modèle plus rapide et économe.' },
+  'persistent-mode': { tag: 'Anti-blocage', short: 'Persistent Mode', desc: 'Débloque une commande terminal figée et arrête les boucles répétitives.' },
+  'auto-verify': { tag: 'Zéro faute', short: 'Auto-Verify', desc: 'Repère les erreurs de syntaxe juste après une modification sans lancer le code.' },
+  'smart-context': { tag: 'Démarrage rapide', short: 'Smart Context', desc: 'Présente l’essentiel du projet dès le premier message (moins d’exploration).' },
+  'project-memory': { tag: 'Apprentissage', short: 'Project Memory', desc: 'Retient les commandes qui ont corrigé une erreur pour éviter de la répéter.' }
 };
+
+const INTEL_IDS = new Set(['auto-verify', 'smart-context', 'project-memory']);
+const GUIDE_KEY = 'ecogravity_guide_dismissed_v24';
+const RELOAD_COUNTDOWN_MS = 12000;
 
 let noteTimer = null;
 let jobPollTimer = null;
 let statusData = null;
 let addonsSnap = null;
 let activeCat = 'all';
+let searchQuery = '';
 let acDrawerOpen = false;
 let pmDrawerOpen = false;
 let jobRunning = false;
 let savingConfig = false;
 let pendingThreshold = null;
 let lastConfigKey = '';
+let initialUiVersion = null;
+let initialBootId = null;
+let reloadingUi = false;
+let reloadDeadline = 0;
+let reloadTicker = null;
+let reloadTriggered = false;
 
 function make(tag, cls, text) {
   const n = document.createElement(tag);
@@ -1466,16 +1755,167 @@ function showConsole(title, state, lines) {
   const st = el('console-state');
   st.textContent = state || '';
   st.className = 'state-txt' + (state === 'Terminé' ? ' is-ok' : state === 'Erreur' ? ' is-warn' : '');
+  const arr = Array.isArray(lines) ? lines : [String(lines || '')];
+  const last = arr.length ? arr[arr.length - 1] : '';
+  el('console-human').textContent = state === 'Terminé'
+    ? (last || 'Opération réussie.')
+    : state === 'Erreur'
+      ? (last || 'Une erreur est survenue.')
+      : (last || 'Traitement en cours…');
+  el('console-details').open = state === 'Erreur';
   const pre = el('console-logs');
-  pre.textContent = Array.isArray(lines) ? lines.join('\n') : String(lines || '');
+  pre.textContent = arr.join('\n');
   pre.scrollTop = pre.scrollHeight;
 }
 
 el('btn-close-console').addEventListener('click', () => {
   el('console-box').hidden = true;
 });
-el('btn-close-reload').addEventListener('click', () => {
+
+/* Auto-reload global */
+function stopReloadCountdown() {
+  if (reloadTicker) {
+    clearInterval(reloadTicker);
+    reloadTicker = null;
+  }
+  reloadDeadline = 0;
+  el('reload-progress').hidden = true;
+}
+
+function bumpReloadCountdown() {
+  if (reloadDeadline > 0 && !reloadTriggered) {
+    reloadDeadline = Date.now() + RELOAD_COUNTDOWN_MS;
+  }
+}
+
+document.addEventListener('pointerdown', bumpReloadCountdown, { passive: true });
+document.addEventListener('keydown', bumpReloadCountdown, { passive: true });
+
+async function triggerAntigravityReload() {
+  if (reloadTriggered) return;
+  reloadTriggered = true;
+  stopReloadCountdown();
+  el('reload-title').textContent = 'Rechargement d’Antigravity en cours…';
+  el('reload-sub').textContent = 'La fenêtre va se fermer proprement puis se rouvrir.';
+  el('btn-reload-now').disabled = true;
+  try {
+    await post('/reload/antigravity');
+  } catch (e) {
+    reloadTriggered = false;
+    el('btn-reload-now').disabled = false;
+    flash(e.message || 'Impossible de relancer Antigravity', true);
+  }
+}
+
+function updateReloadBanner(x) {
+  const rs = x?.reloadState || { needed: false, reasons: [] };
+  const autoReload = x?.autoReload !== false;
+  const wrap = el('reload-notice');
+  if (!rs.needed) {
+    wrap.hidden = true;
+    reloadTriggered = false;
+    el('btn-reload-now').disabled = false;
+    stopReloadCountdown();
+    return;
+  }
+  wrap.hidden = false;
+  const reasonTxt = rs.reasons && rs.reasons.length ? rs.reasons.join(' · ') : 'Configuration MCP modifiée';
+  if (reloadTriggered) return;
+
+  if (!autoReload) {
+    stopReloadCountdown();
+    el('reload-title').textContent = 'Rechargement d’Antigravity conseillé';
+    el('reload-sub').textContent = `${reasonTxt}.`;
+    return;
+  }
+  if (x?.busy || jobRunning) {
+    stopReloadCountdown();
+    el('reload-title').textContent = 'Rechargement programmé (au repos)';
+    el('reload-sub').textContent = `${reasonTxt} — en attente de la fin de la conversation active…`;
+    return;
+  }
+  if (!reloadDeadline) {
+    reloadDeadline = Date.now() + RELOAD_COUNTDOWN_MS;
+  }
+  el('reload-progress').hidden = false;
+  el('reload-title').textContent = 'Rechargement automatique prêt';
+  const renderTick = () => {
+    const leftMs = Math.max(0, reloadDeadline - Date.now());
+    const sec = Math.ceil(leftMs / 1000);
+    el('reload-sub').textContent = `${reasonTxt} — relance propre dans ${sec} s (toute action repousse le délai).`;
+    el('reload-progress-fill').style.width = `${Math.round((leftMs / RELOAD_COUNTDOWN_MS) * 100)}%`;
+    if (leftMs <= 0) triggerAntigravityReload();
+  };
+  renderTick();
+  if (!reloadTicker) reloadTicker = setInterval(renderTick, 250);
+}
+
+el('btn-reload-now').addEventListener('click', () => triggerAntigravityReload());
+el('btn-close-reload').addEventListener('click', async () => {
+  stopReloadCountdown();
+  reloadTriggered = false;
   el('reload-notice').hidden = true;
+  try {
+    const r = await post('/reload/dismiss');
+    if (statusData) statusData.reloadState = r.reloadState;
+  } catch { }
+});
+
+/* Guide onboarding */
+function isGuideDismissed() {
+  try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch { return false; }
+}
+function setGuideDismissed(val) {
+  try {
+    if (val) localStorage.setItem(GUIDE_KEY, '1');
+    else localStorage.removeItem(GUIDE_KEY);
+  } catch { }
+}
+function renderGuide(x) {
+  const card = el('onboarding-card');
+  const dismissed = isGuideDismissed();
+  card.hidden = dismissed;
+  if (dismissed) return;
+  const wrap = el('guide-steps');
+  wrap.replaceChildren();
+  const c = x?.config || { enabled: true };
+  const activeCount = x?.addonsSummary?.activeWithCore || 0;
+  const steps = [
+    {
+      done: Boolean(x?.online && x?.connected),
+      text: x?.online && x?.connected
+        ? 'Connecté à Antigravity et prêt à surveiller tes discussions.'
+        : 'Ouvre une conversation dans Antigravity pour activer la mesure en direct.'
+    },
+    {
+      done: Boolean(c.enabled),
+      text: c.enabled
+        ? `Compression automatique active (seuil ${c.threshold || 50} %).`
+        : 'Active AutoCompact ci-dessous pour résumer automatiquement tes longs fils.'
+    },
+    {
+      done: activeCount >= 4,
+      text: activeCount >= 4
+        ? `${activeCount} protections actives. Tu peux ajuster ou découvrir les packs dans Add-ons.`
+        : 'Va dans Add-ons et clique sur le pack « Développeur » pour tout activer en 1 clic.'
+    }
+  ];
+  for (const s of steps) {
+    const row = make('div', 'guide-step' + (s.done ? ' is-done' : ''));
+    row.appendChild(make('span', 'guide-check', s.done ? '✓' : '·'));
+    row.appendChild(make('span', '', s.text));
+    wrap.appendChild(row);
+  }
+}
+el('btn-dismiss-guide').addEventListener('click', () => {
+  setGuideDismissed(true);
+  el('onboarding-card').hidden = true;
+});
+el('btn-toggle-guide').addEventListener('click', () => {
+  const next = !isGuideDismissed();
+  setGuideDismissed(next);
+  selectTab('home');
+  renderGuide(statusData);
 });
 
 function pollJob(jobId, title) {
@@ -1492,8 +1932,8 @@ function pollJob(jobId, title) {
         clearInterval(jobPollTimer);
         jobPollTimer = null;
         jobRunning = false;
-        if (job.reloadRequired || job.status === 'done') {
-          el('reload-notice').hidden = false;
+        if (job.reloadRequired) {
+          await refreshStatus();
         }
         await Promise.all([refreshStatus(), loadAddons()]);
       }
@@ -1542,7 +1982,7 @@ function renderTechDetails(x) {
     box.appendChild(make('span', 'kv-k', k));
     box.appendChild(make('span', 'kv-v', v));
   };
-  add('Version', `EcoGravity ${x.version || '2.3.0'}`);
+  add('Version', `EcoGravity ${x.version || '2.4.0'}`);
   add('Moniteur', x.online ? 'en ligne' : 'arrêté');
   add('Antigravity', x.connected ? 'connecté' : 'en attente');
   add('Hooks de protection', x.hooksActive ? 'actifs' : 'inactifs');
@@ -1962,8 +2402,7 @@ async function updatePersistentConfig(patch) {
     if (res?.status) statusData = res.status;
     renderHome(statusData);
     renderAddonsTab();
-    el('reload-notice').hidden = false;
-    flash('Persistent Mode enregistré', false);
+    flash(res?.appliedLive === false ? 'Enregistré · rechargement requis' : 'Persistent Mode appliqué à chaud', false);
   } catch (e) {
     flash(e.message || 'Enregistrement impossible', true);
   }
@@ -1976,13 +2415,26 @@ function renderAddonsTab() {
 
   const list = el('addon-list');
   list.replaceChildren();
+  const q = searchQuery.trim().toLowerCase();
 
   if (activeCat === 'all' || activeCat === 'native') {
-    list.appendChild(buildAutoCompactBlock());
-    list.appendChild(buildPersistentBlock());
+    if (!q || 'autocompact compression contexte'.includes(q)) list.appendChild(buildAutoCompactBlock());
+    if (!q || 'persistent mode anti-blocage freeze boucle'.includes(q)) list.appendChild(buildPersistentBlock());
   }
 
-  const items = (addonsSnap.addons || []).filter(a => a.id !== 'persistent-mode' && (activeCat === 'all' || a.category === activeCat));
+  const items = (addonsSnap.addons || []).filter(a => {
+    if (a.id === 'persistent-mode') return false;
+    const catOk = activeCat === 'all'
+      || (activeCat === 'intel' ? INTEL_IDS.has(a.id) : a.category === activeCat);
+    if (!catOk) return false;
+    if (!q) return true;
+    const copy = ADDON_COPY[a.id] || {};
+    return `${a.name} ${copy.short || ''} ${copy.desc || ''} ${a.desc || ''}`.toLowerCase().includes(q);
+  });
+  if (!items.length && !list.children.length) {
+    list.appendChild(make('div', 'empty', 'Aucun outil ne correspond à ta recherche.'));
+    return;
+  }
   for (const a of items) {
     const copy = ADDON_COPY[a.id] || { tag: a.gain, desc: a.desc };
     const block = make('div', 'addon-block');
@@ -1992,8 +2444,23 @@ function renderAddonsTab() {
     const top = make('div', 'addon-top');
     top.appendChild(make('span', 'addon-name', a.name));
     if (copy.tag) top.appendChild(make('span', 'badge', copy.tag));
+    if (a.hotToggle) {
+      top.appendChild(make('span', 'badge badge-live', 'À chaud'));
+    } else if (a.category !== 'native' && a.id !== 'rg-fd') {
+      top.appendChild(make('span', 'badge badge-reload', 'Rechargement auto'));
+    }
     info.appendChild(top);
     info.appendChild(make('p', 'addon-desc', copy.desc));
+    if (!a.installed && a.missingPrereq) {
+      const hint = make('p', 'prereq-hint');
+      hint.appendChild(document.createTextNode(`Nécessite ${a.missingPrereq.name} — `));
+      const lnk = make('a', '', 'installer d’abord');
+      lnk.href = a.missingPrereq.url;
+      lnk.target = '_blank';
+      lnk.rel = 'noopener noreferrer';
+      hint.appendChild(lnk);
+      info.appendChild(hint);
+    }
     row.appendChild(info);
 
     const right = make('div', 'addon-right');
@@ -2042,7 +2509,7 @@ function renderAddonsTab() {
           const targetEnabled = a.conflict ? false : !a.configured;
           const res = await post('/addons/setup', { id: a.id, enabled: targetEnabled });
           if (res.snapshot) addonsSnap = res.snapshot;
-          if (res.reloadRequired) el('reload-notice').hidden = false;
+          if (res.appliedLive) flash(`${a.name} appliqué à chaud`, false);
           renderAddonsTab();
           renderToolsTab();
           refreshStatus();
@@ -2083,6 +2550,27 @@ function renderToolsTab() {
     btn.classList.toggle('is-active', btn.dataset.mode === mode);
   }
 
+  el('auto-reload-switch').checked = addonsSnap.autoReload !== false;
+
+  const chipsWrap = el('recent-projects-chips');
+  chipsWrap.replaceChildren();
+  const projects = addonsSnap.recentProjects || [];
+  if (projects.length) {
+    chipsWrap.hidden = false;
+    for (const p of projects) {
+      const chip = make('button', 'project-chip', p.name);
+      chip.type = 'button';
+      chip.title = p.path;
+      chip.addEventListener('click', () => {
+        el('ignore-dir').value = p.path;
+        el('btn-scan-ignore').click();
+      });
+      chipsWrap.appendChild(chip);
+    }
+  } else {
+    chipsWrap.hidden = true;
+  }
+
   const mem = addonsSnap.memoryStats || { projects: 0, lessons: 0 };
   el('memory-summary').textContent = mem.lessons > 0
     ? `${fmt(mem.lessons)} leçon${mem.lessons > 1 ? 's' : ''} sur ${fmt(mem.projects)} projet${mem.projects > 1 ? 's' : ''}.`
@@ -2107,11 +2595,26 @@ function renderToolsTab() {
     winget: 'WinGet',
     git: 'Git'
   };
+  const rtLinks = {
+    node: 'https://nodejs.org/',
+    uv: 'https://docs.astral.sh/uv/',
+    winget: 'https://learn.microsoft.com/windows/package-manager/winget/'
+  };
   for (const [k, name] of Object.entries(labels)) {
     const ok = Boolean(addonsSnap.runtimes?.[k]?.available);
     const cell = make('div', 'rt-cell');
     cell.appendChild(make('span', '', name));
-    cell.appendChild(make('span', ok ? 'rt-ok' : 'rt-no', ok ? 'Prêt' : 'Absent'));
+    if (ok) {
+      cell.appendChild(make('span', 'rt-ok', 'Prêt'));
+    } else if (rtLinks[k]) {
+      const a = make('a', '', 'Installer');
+      a.href = rtLinks[k];
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      cell.appendChild(a);
+    } else {
+      cell.appendChild(make('span', 'rt-no', 'Absent'));
+    }
     rtGrid.appendChild(cell);
   }
 }
@@ -2169,7 +2672,6 @@ el('btn-start-monitor').addEventListener('click', async () => {
 el('btn-fix-watchdog').addEventListener('click', async () => {
   try {
     addonsSnap = await post('/tools/watchdog-fix', { disable: true });
-    el('reload-notice').hidden = false;
     await refreshStatus();
     renderAddonsTab();
     renderToolsTab();
@@ -2189,6 +2691,11 @@ el('cat-filters').addEventListener('click', e => {
   renderAddonsTab();
 });
 
+el('addon-search').addEventListener('input', e => {
+  searchQuery = e.target.value || '';
+  renderAddonsTab();
+});
+
 el('output-seg').addEventListener('click', async e => {
   const btn = e.target.closest('.seg-btn');
   if (!btn) return;
@@ -2197,9 +2704,52 @@ el('output-seg').addEventListener('click', async e => {
     renderToolsTab();
     renderAddonsTab();
     refreshStatus();
-    el('reload-notice').hidden = false;
+    flash('Style appliqué dès le prochain message', false);
   } catch (err) {
     flash(err.message || 'Impossible de changer le style', true);
+  }
+});
+
+el('auto-reload-switch').addEventListener('change', async e => {
+  try {
+    const r = await post('/tools/auto-reload', { enabled: e.target.checked });
+    if (addonsSnap) addonsSnap.autoReload = r.autoReload;
+    if (statusData) statusData.autoReload = r.autoReload;
+    updateReloadBanner(statusData);
+    flash(r.autoReload ? 'Rechargement auto activé' : 'Rechargement auto désactivé', false);
+  } catch (err) {
+    flash(err.message || 'Impossible de modifier ce réglage', true);
+  }
+});
+
+el('btn-tools-reload').addEventListener('click', () => triggerAntigravityReload());
+
+el('btn-open-launcher').addEventListener('click', async () => {
+  try {
+    await post('/tools/open-launcher');
+    flash('Launcher ouvert', false);
+  } catch (err) {
+    flash(err.message || 'Launcher introuvable', true);
+  }
+});
+
+el('btn-open-config').addEventListener('click', async () => {
+  try {
+    await post('/tools/open-config');
+  } catch (err) {
+    flash(err.message || 'Impossible d’ouvrir le dossier', true);
+  }
+});
+
+el('btn-browse-ignore').addEventListener('click', async () => {
+  try {
+    const r = await post('/tools/browse-folder');
+    if (r?.path) {
+      el('ignore-dir').value = r.path;
+      el('btn-scan-ignore').click();
+    }
+  } catch (err) {
+    flash(err.message || 'Sélection annulée', true);
   }
 });
 
@@ -2269,10 +2819,27 @@ el('btn-clean-cache').addEventListener('click', async () => {
 });
 
 /* Data loading */
+function checkHotUiReload(x) {
+  if (reloadingUi || jobRunning || !x) return;
+  if (initialUiVersion === null && x.uiVersion) initialUiVersion = x.uiVersion;
+  if (initialBootId === null && x.bootId) initialBootId = x.bootId;
+  const changed = (x.uiVersion && initialUiVersion && x.uiVersion !== initialUiVersion)
+    || (x.bootId && initialBootId && x.bootId !== initialBootId);
+  if (changed) {
+    reloadingUi = true;
+    const toast = make('div', 'ui-toast', 'Mise à jour du panneau EcoGravity…');
+    document.body.appendChild(toast);
+    setTimeout(() => location.reload(), 800);
+  }
+}
+
 async function refreshStatus() {
   try {
     statusData = await post('/status');
+    checkHotUiReload(statusData);
     renderHome(statusData);
+    renderGuide(statusData);
+    updateReloadBanner(statusData);
     const c = statusData?.config;
     const cfgKey = c ? `${c.enabled}|${c.threshold}|${c.notify}|${statusData.online}` : '';
     if (addonsSnap && cfgKey !== lastConfigKey && pendingThreshold === null) {

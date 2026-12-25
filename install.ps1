@@ -4,7 +4,73 @@
 )
 
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$Repo = 'networkchannel/EcoGravity'
 $repoRoot = $PSScriptRoot
+$isLocalRepo = -not [string]::IsNullOrWhiteSpace($repoRoot) -and (Test-Path (Join-Path $repoRoot 'plugin.json'))
+
+function Test-DotNetDesktop8 {
+  try {
+    $out = & dotnet --list-runtimes 2>$null
+    return ($out -match 'Microsoft\.WindowsDesktop\.App 8\.')
+  } catch { return $false }
+}
+
+function Install-Remote {
+  Write-Host '=== EcoGravity — Installation publique Windows x64 ===' -ForegroundColor Cyan
+  if ($PSVersionTable.PSVersion.Major -lt 5) {
+    throw 'PowerShell 5.0 ou supérieur est requis.'
+  }
+
+  $winget = Get-Command winget -ErrorAction SilentlyContinue
+  if (-not (Test-DotNetDesktop8)) {
+    Write-Host 'Runtime .NET Desktop 8 manquant...' -ForegroundColor Yellow
+    if ($winget) {
+      & winget install --id Microsoft.DotNet.DesktopRuntime.8 -e --accept-source-agreements --accept-package-agreements
+      if ($LASTEXITCODE -ne 0) { Write-Host 'Installe .NET Desktop Runtime 8 depuis https://dotnet.microsoft.com/download/dotnet/8.0' -ForegroundColor Yellow }
+    } else {
+      Write-Host 'Installe .NET Desktop Runtime 8 depuis https://dotnet.microsoft.com/download/dotnet/8.0' -ForegroundColor Yellow
+    }
+  }
+
+  if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'Node.js LTS manquant...' -ForegroundColor Yellow
+    if ($winget) {
+      & winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements
+    } else {
+      Write-Host 'Installe Node.js LTS depuis https://nodejs.org/' -ForegroundColor Yellow
+    }
+  }
+
+  $tmpExe = Join-Path $env:TEMP 'EcoGravity-Setup.exe'
+  $exeUrl = "https://github.com/$Repo/releases/latest/download/AutoCompact.exe"
+  $shaUrl = "https://github.com/$Repo/releases/latest/download/AutoCompact.exe.sha256"
+
+  Write-Host 'Téléchargement de EcoGravity (AutoCompact.exe)...'
+  Invoke-WebRequest -Uri $exeUrl -OutFile $tmpExe -UseBasicParsing
+
+  try {
+    $expected = ((Invoke-WebRequest -Uri $shaUrl -UseBasicParsing).Content.Trim() -split '\s+')[0].ToLowerInvariant()
+    $actual = (Get-FileHash -Path $tmpExe -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($expected -and $actual -ne $expected) {
+      Remove-Item $tmpExe -Force -ErrorAction SilentlyContinue
+      throw 'Vérification SHA-256 échouée ! Téléchargement annulé.'
+    }
+    Write-Host 'Signature SHA-256 vérifiée.' -ForegroundColor Green
+  } catch {
+    Write-Host "Avertissement SHA-256 : $($_.Exception.Message)" -ForegroundColor Yellow
+  }
+
+  Write-Host 'Ouverture du configurateur EcoGravity...' -ForegroundColor Green
+  Start-Process -FilePath $tmpExe -ArgumentList '--show'
+}
+
+if (-not $isLocalRepo) {
+  Install-Remote
+  return
+}
+
 $targetDir = Join-Path $env:USERPROFILE '.gemini\config\plugins\autocompact'
 
 if ($Update) {
@@ -17,7 +83,7 @@ if ($Update) {
 }
 
 if ($Build) {
-  Write-Host 'Compilation du launcher Windows...'
+  Write-Host 'Compilation du launcher autonome Windows...'
   $outDir = Join-Path $env:TEMP 'ecogravity_build'
   if (Test-Path $outDir) { Remove-Item $outDir -Recurse -Force }
   dotnet publish (Join-Path $repoRoot 'launcher\AutoCompact.csproj') -c Release -r win-x64 --no-self-contained -p:PublishSingleFile=true -o $outDir
@@ -47,4 +113,4 @@ if (Test-Path $exePath) {
 }
 
 Write-Host "EcoGravity installé dans : $targetDir"
-Write-Host 'Recharge Antigravity pour charger ou actualiser le plugin.'
+Write-Host 'Le panneau et les hooks se rechargent automatiquement (ou recharge Antigravity si première installation).'
