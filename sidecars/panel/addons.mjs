@@ -23,6 +23,7 @@ const PLUGIN_RULES_DIR = join(PLUGIN_DIR, "rules");
 const PLUGIN_OUTPUT_RULE = join(PLUGIN_RULES_DIR, "ecogravity-output.md");
 const PLUGIN_WORKFLOW_RULE = join(PLUGIN_RULES_DIR, "ecogravity-workflow.md");
 const PLUGIN_COSMIC_RULE = join(PLUGIN_RULES_DIR, "ecogravity-cosmic.md");
+const PLUGIN_USER_MEM_RULE = join(PLUGIN_RULES_DIR, "ecogravity-user-memory.md");
 const PLUGIN_AGENTS_DIR = join(PLUGIN_DIR, "agents");
 
 const QO_DIR = join(HOME, ".gemini", "config", "plugins", "quota-optimizer");
@@ -33,11 +34,19 @@ const QO_SCRIPTS = join(QO_DIR, "scripts");
 
 const CMD_OUT_DIR = join(HOME, ".gemini", "antigravity", "cache", "cmd_out");
 const MEMORY_DIR = join(ROOT, "memory");
+const USER_MEMORY_FILE = join(ROOT, "user-memory.json");
+const MEMORY_GRAPH_FILE = join(ROOT, "memory-graph.jsonl");
 const COSMIC_STATE_FILE = join(ROOT, "cosmic-state.json");
 const RELOAD_FILE = join(ROOT, "reload-needed.json");
-const NATIVE_HOOK_KEYS = ["eco-read-guard", "eco-shell-guard", "eco-persistent-mode", "eco-auto-verify", "eco-smart-context", "eco-memory", "eco-cosmic-router"];
-const HOT_TOGGLE_IDS = new Set(["rtk", "eco-read-guard", "flash-agents", "persistent-mode", "auto-verify", "smart-context", "project-memory", "cosmic"]);
+const NATIVE_HOOK_KEYS = ["eco-read-guard", "eco-shell-guard", "eco-persistent-mode", "eco-auto-verify", "eco-smart-context", "eco-memory", "eco-cosmic-router", "eco-user-memory"];
+const HOT_TOGGLE_IDS = new Set(["rtk", "eco-read-guard", "flash-agents", "persistent-mode", "auto-verify", "smart-context", "project-memory", "cosmic", "user-memory"]);
 const COSMIC_MODES = ["auto", "low", "medium", "high", "xhigh", "ultra"];
+const USER_TONE_PRESETS = {
+  direct: "Tutoiement naturel, direct et humain. Zéro formule corporate ou obséquieuse (pas de « Bien sûr ! », « N'hésitez pas »).",
+  pote: "Ton décontracté et complice comme un pote dev compétent : tutoiement, franc-parler, simple et efficace.",
+  pro: "Professionnel mais détendu et clair : tutoiement ou neutralité sobre, sans jargon ni lourdeur.",
+  custom: ""
+};
 
 mkdirSync(ROOT, { recursive: true });
 
@@ -71,6 +80,7 @@ function readAddonsCfg() {
     autoVerify: { enabled: Boolean(d?.autoVerify?.enabled) },
     smartContext: { enabled: Boolean(d?.smartContext?.enabled) },
     projectMemory: { enabled: Boolean(d?.projectMemory?.enabled) },
+    userMemory: { enabled: Boolean(d?.userMemory?.enabled) },
     cosmic: {
       enabled: Boolean(d?.cosmic?.enabled),
       mode: COSMIC_MODES.includes(d?.cosmic?.mode) ? d.cosmic.mode : "auto",
@@ -454,6 +464,22 @@ export const ADDON_CATALOG = [
     category: "native",
     gain: "Routage 5 niveaux + Auto",
     desc: "Orchestrateur Gemini optimisé : bascule automatiquement entre Low, Medium, High, XHigh et Ultra selon la complexité."
+  },
+  {
+    id: "user-memory",
+    name: "Mémoire Perso",
+    repo: "EcoGravity natif",
+    category: "native",
+    gain: "Prénom · Ton · Objectifs",
+    desc: "Retient ton prénom, ton ton naturel (fini le style corporate), tes objectifs et tes souvenirs clés à chaque session."
+  },
+  {
+    id: "memory-mcp",
+    name: "Memory MCP",
+    repo: "modelcontextprotocol/servers",
+    category: "code",
+    gain: "Graphe local JSONL",
+    desc: "Serveur officiel @modelcontextprotocol/server-memory (0 clé API) : graphe local d'entités, relations et souvenirs."
   }
 ];
 
@@ -463,8 +489,8 @@ export const INSTALL_PRESETS = [
     name: "Essentiel",
     badge: "Léger",
     desc: "Impact immédiat sans alourdir le prompt avec des serveurs MCP.",
-    items: ["AutoCompact", "Cosmic Optimizer", "Persistent Mode", "Auto-Verify", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
-    addons: ["cosmic", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify"],
+    items: ["AutoCompact", "Cosmic Optimizer", "Mémoire Perso", "Persistent Mode", "Auto-Verify", "RTK", "Eco Read Guard", "Ripgrep + fd", "Mode Concis"],
+    addons: ["cosmic", "user-memory", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -474,8 +500,8 @@ export const INSTALL_PRESETS = [
     name: "Développeur",
     badge: "Recommandé",
     desc: "Équilibre optimal pour coder au quotidien : terminal, logs, AST et sous-agents Flash.",
-    items: ["Tout Essentiel", "Smart Context", "Project Memory", "Context Mode", "jCodeMunch", "Sous-agents Flash"],
-    addons: ["cosmic", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents"],
+    items: ["Tout Essentiel", "Memory MCP", "Smart Context", "Project Memory", "Context Mode", "jCodeMunch", "Sous-agents Flash"],
+    addons: ["cosmic", "user-memory", "memory-mcp", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -486,7 +512,7 @@ export const INSTALL_PRESETS = [
     badge: "Avancé",
     desc: "Ajoute la navigation LSP et la vue dépôt compressée pour les très gros projets.",
     items: ["Tout Développeur", "Repomix MCP", "Serena MCP"],
-    addons: ["cosmic", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents", "repomix", "serena"],
+    addons: ["cosmic", "user-memory", "memory-mcp", "rtk", "eco-read-guard", "rg-fd", "persistent-mode", "auto-verify", "smart-context", "project-memory", "context-mode", "jcodemunch", "flash-agents", "repomix", "serena"],
     enableAutoCompact: true,
     outputMode: "concis",
     disableWatchdog: true
@@ -662,6 +688,32 @@ function detectAddonState(def, cfg) {
         binaryPath: join(PLUGIN_DIR, "scripts", "eco-cosmic-router.mjs"),
         canConfigure: true,
         canTest: true,
+        conflict: false
+      };
+    }
+    case "user-memory": {
+      const en = Boolean(cfg.userMemory?.enabled);
+      return {
+        installed: true,
+        configured: en,
+        managedBy: en ? "ecogravity" : null,
+        binaryPath: join(PLUGIN_DIR, "scripts", "eco-user-memory.mjs"),
+        canConfigure: true,
+        canTest: true,
+        conflict: false
+      };
+    }
+    case "memory-mcp": {
+      const entry = join(NPM_GLOBAL, "node_modules", "@modelcontextprotocol", "server-memory", "dist", "index.js");
+      const npx = findExecutable(["npx"]);
+      const inOwn = hasMcpIn(PLUGIN_MCP, "memory");
+      return {
+        installed: existsSync(entry),
+        configured: inOwn,
+        managedBy: inOwn ? "ecogravity" : null,
+        binaryPath: existsSync(entry) ? entry : "",
+        canConfigure: Boolean(existsSync(entry) || npx),
+        canTest: Boolean(existsSync(entry) || npx),
         conflict: false
       };
     }
@@ -900,6 +952,41 @@ export function setupAddon(id, enabled) {
       reloadRequired = Boolean(res.reloadRequired);
       break;
     }
+    case "user-memory": {
+      cfg.userMemory.enabled = Boolean(enabled);
+      saveAddonsCfg(cfg);
+      syncUserMemoryRule();
+      reloadRequired = ensurePluginHooksActive();
+      break;
+    }
+    case "memory-mcp": {
+      const entry = join(NPM_GLOBAL, "node_modules", "@modelcontextprotocol", "server-memory", "dist", "index.js");
+      const npx = findExecutable(["npx"]);
+      const nodeExe = findExecutable(["node"]) || "node";
+      if (enabled) {
+        if (existsSync(entry)) {
+          setMcpServer("memory", {
+            command: nodeExe,
+            args: [entry],
+            env: { MEMORY_FILE_PATH: MEMORY_GRAPH_FILE }
+          });
+        } else if (npx) {
+          setMcpServer("memory", {
+            command: "cmd",
+            args: ["/c", "npx", "-y", "@modelcontextprotocol/server-memory"],
+            env: { MEMORY_FILE_PATH: MEMORY_GRAPH_FILE }
+          });
+        } else {
+          throw new Error("Ni @modelcontextprotocol/server-memory ni npx disponibles.");
+        }
+      } else {
+        setMcpServer("memory", null);
+      }
+      syncUserMemoryRule();
+      reloadRequired = true;
+      markReloadNeeded(`Memory MCP ${enabled ? "activé" : "désactivé"}`);
+      break;
+    }
     default:
       throw new Error("Configuration manuelle non nécessaire pour cet add-on.");
   }
@@ -973,6 +1060,9 @@ export function syncWorkflowRule() {
   }
   if (active.has("project-memory")) {
     lines.push("- **Project Memory** : réutiliser les corrections mémorisées pour éviter de répéter les mêmes échecs.");
+  }
+  if (active.has("memory-mcp")) {
+    lines.push("- **Memory MCP** : utiliser le serveur `memory` pour stocker et relire les entités, relations, préférences et objectifs durables entre sessions.");
   }
   if (lines.length === 0) {
     if (existsSync(PLUGIN_WORKFLOW_RULE)) {
@@ -1056,6 +1146,20 @@ export async function testAddon(id) {
       const p = join(PLUGIN_DIR, "scripts", "eco-memory.mjs");
       const m = getMemoryStats();
       return existsSync(p) ? { ok: true, output: `${m.lessons} leçon(s) sur ${m.projects} projet(s).` } : { ok: false, output: "Script manquant." };
+    }
+    case "user-memory": {
+      const p = join(PLUGIN_DIR, "scripts", "eco-user-memory.mjs");
+      const m = getUserMemory();
+      return existsSync(p) ? { ok: true, output: `${m.name || "Sans prénom"} · ton ${m.tone} · ${m.goals.length} objectif(s), ${m.facts.length} souvenir(s).` } : { ok: false, output: "Script manquant." };
+    }
+    case "memory-mcp": {
+      const entry = join(NPM_GLOBAL, "node_modules", "@modelcontextprotocol", "server-memory", "dist", "index.js");
+      const st = getMemoryGraphStats();
+      if (existsSync(entry)) return { ok: true, output: `Prêt (${st.entities} entité(s), ${st.observations} observation(s)).` };
+      const npx = findExecutable(["npx"]);
+      return npx
+        ? { ok: true, output: "Disponible via npx -y @modelcontextprotocol/server-memory" }
+        : { ok: false, output: "@modelcontextprotocol/server-memory et npx introuvables." };
     }
     default:
       return { ok: false, output: "Test indisponible." };
@@ -1161,6 +1265,10 @@ async function installSingleAddon(job, id) {
     case "repomix":
       if (!rt.npm.available) throw new Error("npm introuvable.");
       ok = await runSpawn(job, rt.npm.path, ["install", "-g", "repomix"]);
+      break;
+    case "memory-mcp":
+      if (!rt.npm.available) throw new Error("npm introuvable.");
+      ok = await runSpawn(job, rt.npm.path, ["install", "-g", "@modelcontextprotocol/server-memory"]);
       break;
     case "jcodemunch":
       if (rt.uv.available) ok = await runSpawn(job, rt.uv.path, ["tool", "install", "--force", "jcodemunch-mcp"]);
@@ -1467,6 +1575,7 @@ function getMissingPrereq(id, runtimes) {
   switch (id) {
     case "context-mode":
     case "repomix":
+    case "memory-mcp":
       return runtimes.npm?.available ? null : { name: "Node.js / npm", url: "https://nodejs.org/" };
     case "jcodemunch":
       return (runtimes.uv?.available || runtimes.python?.available) ? null : { name: "uv ou Python", url: "https://docs.astral.sh/uv/" };
@@ -1548,6 +1657,121 @@ export function setCosmicConfig(patch = {}) {
   syncCosmicRule(next);
   const reloadRequired = ensurePluginHooksActive();
   return { ok: true, cosmic: next, cosmicState: getCosmicState(), reloadRequired };
+}
+
+function cleanUserList(arr, max) {
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of arr) {
+    const s = String(item || "").replace(/\s+/g, " ").trim().slice(0, 180);
+    if (!s) continue;
+    const k = s.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(s);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+export function getUserMemory() {
+  const d = readJson(USER_MEMORY_FILE, {}) || {};
+  const tone = Object.prototype.hasOwnProperty.call(USER_TONE_PRESETS, d.tone) ? d.tone : "direct";
+  return {
+    enabled: Boolean(readAddonsCfg().userMemory?.enabled),
+    name: String(d.name || "").replace(/\s+/g, " ").trim().slice(0, 40),
+    tone,
+    customTone: String(d.customTone || "").replace(/\s+/g, " ").trim().slice(0, 240),
+    goals: cleanUserList(d.goals, 8),
+    facts: cleanUserList(d.facts, 30),
+    autoLearn: d.autoLearn !== false,
+    updatedAt: Number(d.updatedAt) || 0
+  };
+}
+
+export function getMemoryGraphStats() {
+  let entities = 0;
+  let observations = 0;
+  let relations = 0;
+  try {
+    if (existsSync(MEMORY_GRAPH_FILE)) {
+      const lines = readFileSync(MEMORY_GRAPH_FILE, "utf8").split(/\r?\n/);
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const obj = JSON.parse(line);
+          if (obj?.type === "entity") {
+            entities += 1;
+            if (Array.isArray(obj.observations)) observations += obj.observations.length;
+          } else if (obj?.type === "relation") {
+            relations += 1;
+          }
+        } catch { }
+      }
+    }
+  } catch { }
+  return { entities, observations, relations, path: MEMORY_GRAPH_FILE, configured: hasMcpIn(PLUGIN_MCP, "memory") };
+}
+
+export function clearMemoryGraph() {
+  try {
+    if (existsSync(MEMORY_GRAPH_FILE)) unlinkSync(MEMORY_GRAPH_FILE);
+  } catch { }
+  return { ok: true, graph: getMemoryGraphStats() };
+}
+
+export function syncUserMemoryRule() {
+  try {
+    const m = getUserMemory();
+    const hasMcp = hasMcpIn(PLUGIN_MCP, "memory");
+    if (!m.enabled && !hasMcp) {
+      if (existsSync(PLUGIN_USER_MEM_RULE)) unlinkSync(PLUGIN_USER_MEM_RULE);
+      return false;
+    }
+    const lines = ["# Mémoire Perso — EcoGravity", ""];
+    if (m.enabled) {
+      if (m.name) lines.push(`- **Utilisateur** : **${m.name}** — utilise son prénom naturellement quand c'est pertinent.`);
+      const toneText = m.tone === "custom" ? (m.customTone || USER_TONE_PRESETS.direct) : (USER_TONE_PRESETS[m.tone] || USER_TONE_PRESETS.direct);
+      if (toneText) lines.push(`- **Ton** : ${toneText}`);
+      if (m.goals.length) lines.push(`- **Objectifs en cours** : ${m.goals.map(g => `« ${g} »`).join(" · ")}.`);
+      if (m.facts.length) {
+        lines.push("- **À retenir** :");
+        for (const f of m.facts.slice(0, 15)) lines.push(`  - ${f}`);
+      }
+    }
+    if (hasMcp) {
+      lines.push("- **Graphe mémoire MCP (`memory`)** : utilise les outils MCP `memory` pour enregistrer et retrouver les préférences, personnes, objectifs et décisions durables entre les sessions.");
+    }
+    lines.push("");
+    mkdirSync(PLUGIN_RULES_DIR, { recursive: true });
+    writeAtomic(PLUGIN_USER_MEM_RULE, lines.join("\n"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function setUserMemory(patch = {}) {
+  const cfg = readAddonsCfg();
+  if (patch.enabled !== undefined) {
+    cfg.userMemory.enabled = Boolean(patch.enabled);
+    saveAddonsCfg(cfg);
+  }
+  const cur = getUserMemory();
+  const next = {
+    name: patch.name !== undefined ? String(patch.name || "").replace(/\s+/g, " ").trim().slice(0, 40) : cur.name,
+    tone: patch.tone !== undefined && Object.prototype.hasOwnProperty.call(USER_TONE_PRESETS, patch.tone) ? patch.tone : cur.tone,
+    customTone: patch.customTone !== undefined ? String(patch.customTone || "").replace(/\s+/g, " ").trim().slice(0, 240) : cur.customTone,
+    goals: patch.goals !== undefined ? cleanUserList(patch.goals, 8) : cur.goals,
+    facts: patch.facts !== undefined ? cleanUserList(patch.facts, 30) : cur.facts,
+    autoLearn: patch.autoLearn !== undefined ? Boolean(patch.autoLearn) : cur.autoLearn,
+    updatedAt: Date.now()
+  };
+  writeAtomic(USER_MEMORY_FILE, next);
+  syncUserMemoryRule();
+  const reloadRequired = ensurePluginHooksActive();
+  return { ok: true, userMemory: { ...next, enabled: cfg.userMemory.enabled }, graph: getMemoryGraphStats(), reloadRequired };
 }
 
 function computeScore(autoCompactEnabled, addons, cfg, watchdogConflict) {

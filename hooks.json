@@ -69,5 +69,10 @@
     "enabled": true,
     "SessionStart": [{"type":"command","command":"node ./scripts/eco-cosmic-router.mjs","timeout":4}],
     "PreInvocation": [{"type":"command","command":"node ./scripts/eco-cosmic-router.mjs","timeout":4}]
+  },
+  "eco-user-memory": {
+    "enabled": true,
+    "SessionStart": [{"type":"command","command":"node ./scripts/eco-user-memory.mjs","timeout":4}],
+    "PreInvocation": [{"type":"command","command":"node ./scripts/eco-user-memory.mjs","timeout":4}]
   }
 }

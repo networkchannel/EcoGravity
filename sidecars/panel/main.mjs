@@ -9,6 +9,7 @@ import {
   setOutputMode, setPersistentConfig, toggleWatchdogConflict, scanIgnore, applyIgnore,
   cleanCache, getMemoryStats, clearMemory, syncWorkflowRule,
   setCosmicConfig, getCosmicState,
+  getUserMemory, setUserMemory, syncUserMemoryRule, getMemoryGraphStats, clearMemoryGraph,
   ensurePluginHooksActive, getReloadState, clearReloadNeeded, autoClearReloadIfAntigravityRestarted,
   setAutoReload, getRecentProjects, browseFolder, hasRunningJob
 } from "./addons.mjs";
@@ -61,7 +62,7 @@ let lastAutoLaunchAt = 0;
 
 function getVersion() {
   const manifest = read(join(pluginDir, "plugin.json"), null);
-  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.5.4";
+  return typeof manifest?.version === "string" && manifest.version ? manifest.version : "2.6.0";
 }
 
 function getHooksActive() {
@@ -293,6 +294,8 @@ function info() {
     persistentMode: snap.persistentMode,
     cosmic: snap.cosmic,
     cosmicState: snap.cosmicState,
+    userMemory: getUserMemory(),
+    memoryGraphStats: getMemoryGraphStats(),
     persistentStats: getPersistentStats(),
     intelStats: getIntelStats(),
     memoryStats: getMemoryStats(),
@@ -381,6 +384,12 @@ app.api("/tools/cosmic-config", (x) => {
   const cfg = read(config, null);
   return { snapshot: getAddonsSnapshot(check(cfg) ? cfg.enabled : true), status: info() };
 });
+app.api("/tools/user-memory", (x) => {
+  setUserMemory(x || {});
+  const cfg = read(config, null);
+  return { snapshot: getAddonsSnapshot(check(cfg) ? cfg.enabled : true), status: info() };
+});
+app.api("/tools/clear-memory-graph", () => clearMemoryGraph());
 app.api("/tools/watchdog-fix", (x) => {
   toggleWatchdogConflict(Boolean(x?.disable));
   const cfg = read(config, null);
@@ -415,6 +424,7 @@ app.api("/tools/recent-projects", () => ({ projects: getRecentProjects() }));
 ensurePluginHooksActive();
 autoClearReloadIfAntigravityRestarted();
 syncWorkflowRule();
+syncUserMemoryRule();
 refreshRtk(true);
 
 const supervisor = setInterval(() => {

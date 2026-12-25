@@ -15,6 +15,11 @@ irm https://raw.githubusercontent.com/networkchannel/EcoGravity/main/install.ps1
 ```
 Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` si absents, vérifie la signature **SHA-256** de `AutoCompact.exe` et ouvre le configurateur.
 
+## Nouveautés v2.6.0 — Mémoire Perso & Memory MCP
+
+- **Mémoire Perso** (`scripts/eco-user-memory.mjs`, onglet **`Mémoire`**) : retient ton prénom, ton ton naturel (`Naturel`, `Pote`, `Pro détendu` ou `Perso`, fini le ton trop corporate), tes objectifs et tes souvenirs clés, avec auto-apprentissage passif sécurisé (anti-secrets).
+- **Memory MCP** (`modelcontextprotocol/servers`, `@modelcontextprotocol/server-memory`, 93k ★) : graphe de connaissances local JSONL (`%LOCALAPPDATA%\AutoCompact-AG\memory-graph.jsonl`), 0 clé API, 100 % privé, installable en 1 clic depuis l'onglet **`Mémoire`** ou **Add-ons**.
+
 ## Nouveautés v2.5.4 — Routage Cosmic Optimizer sans biais de longueur
 
 - Refonte de `classifyCosmicLevel` (`scripts/eco-cosmic-router.mjs`) : zéro bonus pour la longueur brute ou le nombre de puces, séparation consigne / texte collé (blocs de code et citations ignorés), détection des tâches simples (`traduis`, `résume`, `corrige les fautes`, `trie`, etc.) forcées en `low`, et niveaux `high` / `xhigh` / `ultra` réservés à la complexité technique réelle.
