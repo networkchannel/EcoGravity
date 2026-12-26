@@ -1,0 +1,21 @@
+{
+  "name": "ecogravity",
+  "version": "2.8.0",
+  "description": "Suite modulaire d'économie de quota et garde-fous pour OpenAI Codex : guard shell (lockfiles/minifiés/interactif), anti-boucle, mémoire fail->fix, vérification syntaxique Stop, routage effort, brief SessionStart et handoff pré-compaction.",
+  "author": {
+    "name": "networkchannel"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "EcoGravity",
+    "shortDescription": "Garde-fous quota, anti-boucle et auto-verify pour Codex",
+    "longDescription": "Adapte EcoGravity à Codex sans doublonner les fonctions natives (auto-compact, memories, AGENTS.md) : blocage des lectures lourdes et commandes bloquantes, anti-boucle avec mémoire locale fail->fix, contrôle syntaxique au Stop, routage effort 0-token, brief SessionStart et skills /eco-fresh, /eco-concis, /eco-audit.",
+    "developerName": "networkchannel",
+    "category": "Developer Tools",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Lance un audit EcoGravity de ce projet.",
+      "Prépare un brief de reprise /eco-fresh."
+    ]
+  }
+}

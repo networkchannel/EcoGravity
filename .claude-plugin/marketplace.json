@@ -1,0 +1,17 @@
+{
+  "name": "ecogravity",
+  "owner": {
+    "name": "networkchannel"
+  },
+  "metadata": {
+    "description": "Suite modulaire d'économie de quota et garde-fous pour Claude Code.",
+    "version": "2.8.0"
+  },
+  "plugins": [
+    {
+      "name": "ecogravity",
+      "source": "./adapters/claude-code",
+      "description": "Garde-fous lecture/shell (RTK), anti-boucle, auto-vérification syntaxique, mémoire d'erreurs, routage effort, brief de contexte et handoff pré-compaction."
+    }
+  ]
+}

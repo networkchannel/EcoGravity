@@ -1,6 +1,9 @@
 ﻿param(
+  [ValidateSet('antigravity', 'claude', 'codex', 'all')]
+  [string]$Target = 'antigravity',
   [switch]$Build,
-  [switch]$Update
+  [switch]$Update,
+  [switch]$Uninstall
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,8 +70,23 @@ function Install-Remote {
 }
 
 if (-not $isLocalRepo) {
+  if ($Target -ne 'antigravity') {
+    throw "Pour installer -Target $Target, clone d'abord le dépôt : git clone https://github.com/$Repo.git ; cd EcoGravity ; .\install.ps1 -Target $Target"
+  }
   Install-Remote
   return
+}
+
+if ($Target -in @('claude', 'codex', 'all')) {
+  $subArgs = @{}
+  if ($Uninstall) { $subArgs['Uninstall'] = $true }
+  if ($Target -in @('claude', 'all')) {
+    & (Join-Path $repoRoot 'adapters\claude-code\install.ps1') @subArgs
+  }
+  if ($Target -in @('codex', 'all')) {
+    & (Join-Path $repoRoot 'adapters\codex\install.ps1') @subArgs
+  }
+  if ($Target -ne 'all' -or $Uninstall) { return }
 }
 
 $targetDir = Join-Path $env:USERPROFILE '.gemini\config\plugins\autocompact'

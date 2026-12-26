@@ -15,6 +15,43 @@ irm https://raw.githubusercontent.com/networkchannel/EcoGravity/main/install.ps1
 ```
 Installe automatiquement `.NET Desktop Runtime 8` et `Node.js LTS` via `winget` si absents, vérifie la signature **SHA-256** de `AutoCompact.exe` et ouvre le configurateur.
 
+## Multi-plateformes (Antigravity · Claude Code · OpenAI Codex)
+
+EcoGravity s’adapte nativement à **Claude Code (`2.1.x`)** et **OpenAI Codex (`0.159.x`)** en **retirant** ce qui est déjà natif sur chaque plateforme et en ajoutant leurs équivalents officiels.
+
+| Fonction | Antigravity | Claude Code | OpenAI Codex |
+| :--- | :--- | :--- | :--- |
+| Auto-compact / seuil | `AutoCompact.exe` + `compact-guard` | **Retiré** (natif `/compact` + auto-compact) | **Retiré** (natif serveur + `/compact`) |
+| Mémoire utilisateur | `eco-user-memory.mjs` + Memory MCP | **Retiré** (natif `MEMORY.md` + `CLAUDE.md`) | **Retiré** (natif `[features] memories = true` + `AGENTS.md`) |
+| Identité / routage Cosmic | `eco-cosmic-router.mjs` (Gemini) | `eco-router.mjs` 0-token → `/effort` + sous-agents | `eco-router.mjs` 0-token → profils `eco-low|medium|high|xhigh` |
+| Guard lecture | `eco-read-guard.mjs` (`read_file`) | `eco-read-guard.mjs` (`Read`, `updatedInput` 140 l.) | Absorbé dans `eco-shell-guard.mjs` (`Bash` exit `2`) |
+| Guard shell + RTK | `eco-shell-guard.mjs` | `eco-shell-guard.mjs` (`updatedInput` → `rtk`) | `eco-shell-guard.mjs` (exit `2` + stderr, jamais `additionalContext`) |
+| Anti-boucle | `eco-persistent-guard.mjs` | `eco-loop-guard.mjs` (3× warn, 4× deny) | `eco-loop-guard.mjs` (`PostToolUse` + mémoire fail→fix) |
+| Auto-Verify syntaxe | `eco-auto-verify.mjs` (`edit_file|write_file`) | `eco-auto-verify.mjs` (`Edit|Write|MultiEdit`) | `eco-auto-verify.mjs` (`Stop` sur `git status`, guard `stop_hook_active`) |
+| Smart Context & fail→fix | `eco-smart-context` + `eco-memory` | `SessionStart` + `PostToolUse` (`Bash`) | `SessionStart` + `PostToolUse` (`Bash`) |
+| Contexte frais / handoff | Sidecar `/fresh` + `eco-context-fresh` | `PreCompact` + skill `/eco-fresh` + `statusLine` couleur | `PreCompact` + skill `/eco-fresh` |
+| Sous-agents / skills | `cosmic` | `eco-scout` (Haiku), `eco-worker` (Sonnet), `eco-concis`, `eco-audit` | `eco-fresh`, `eco-concis`, `eco-audit` |
+
+### Installation Claude Code & Codex
+
+```powershell
+# Windows (depuis le dépôt EcoGravity)
+.\install.ps1 -Target claude
+.\install.ps1 -Target codex
+.\install.ps1 -Target all
+# Désinstallation : ajouter -Uninstall
+```
+
+```bash
+# macOS / Linux
+bash install.sh --target claude
+bash install.sh --target codex
+bash install.sh --target all
+# Désinstallation : ajouter --uninstall
+```
+
+> **Note Codex** : après installation, ouvre une session Codex et exécute `/hooks` pour approuver les nouveaux hooks EcoGravity.
+
 ## Nouveautés v2.7.0 — Mémoire simplifiée & Contexte Frais
 
 - **Mémoire simplifiée façon ChatGPT (`scripts/eco-user-memory.mjs`)** : liste unique **Mémoires enregistrées** (migration auto `goals`/`facts`), **Résumé grandissant** éditable et auto-alimenté en fin de tour (`Stop`) pour reprendre vite un projet depuis une autre discussion, et **Memory MCP** replié sous *Avancé*.

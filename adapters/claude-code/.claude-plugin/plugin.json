@@ -1,0 +1,9 @@
+{
+  "name": "ecogravity",
+  "version": "2.8.0",
+  "description": "Suite modulaire d'économie de quota pour Claude Code : garde-fous Read/Bash (RTK), anti-boucle, auto-vérification syntaxique, mémoire fail->fix, routage effort, brief de session et handoff pré-compaction.",
+  "author": {
+    "name": "networkchannel"
+  },
+  "repository": "https://github.com/networkchannel/EcoGravity"
+}
