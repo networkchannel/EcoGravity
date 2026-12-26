@@ -13,7 +13,8 @@
         "matcher": "read_file",
         "hooks": [{"type":"command","command":"node ./scripts/eco-read-guard.mjs","timeout":5}]
       }
-    ]
+    ],
+    "PreInvocation": [{"type":"command","command":"node ./scripts/eco-read-guard.mjs","timeout":3}]
   },
   "eco-shell-guard": {
     "enabled": true,

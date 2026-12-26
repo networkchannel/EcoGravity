@@ -1,8 +1,8 @@
 {
   "name": "autocompact",
   "displayName": "EcoGravity",
-  "version": "2.7.0",
+  "version": "3.0.0",
   "logo": "assets/cosmic-logo.svg",
   "repository": "https://github.com/networkchannel/EcoGravity",
-  "description": "Suite modulaire d'économie de quota pour Antigravity avec Cosmic Optimizer (orchestrateur Gemini optimisé à 5 niveaux + mode Auto), AutoCompact en direct, rechargement automatique intelligent, launcher configurateur autonome, Persistent Mode, Auto-Verify, Smart Context, Project Memory, add-ons open-source, .antigravityignore et purge de cache."
+  "description": "Suite modulaire d'économie de quota v3.0.0 pour Antigravity, Claude Code et Codex : Read-Once deduplication, Smart Outline, distillateur de logs tests/builds, Cosmic Optimizer delta-only, AutoCompact en direct, Contexte frais et mémoire intelligente."
 }

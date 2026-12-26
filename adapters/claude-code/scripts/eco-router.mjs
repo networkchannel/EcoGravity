@@ -1,9 +1,18 @@
-import { bumpStats, classifyPromptLevel, readStdinJson, writeJson } from './eco-lib.mjs';
+import { join } from 'node:path';
+import {
+  bumpStats,
+  classifyPromptLevel,
+  ensureSubdir,
+  readJsonFile,
+  readStdinJson,
+  safeId,
+  writeJson,
+  writeJsonAtomic,
+} from './eco-lib.mjs';
 
-const HINTS = {
-  low: 'EcoGravity [LOW] : réponse directe et concise, pas de délégation ni de sur-réflexion.',
-  scout: 'EcoGravity [SCOUT] : exploration multi-fichiers détectée — privilégie le sous-agent `eco-scout` (Haiku) pour préserver le contexte principal.',
-  medium: 'EcoGravity [MEDIUM] : groupe tes lectures/éditions et vérifie juste le périmètre modifié (sous-agent `eco-worker` si mécanique).',
+// Delta-only v3.0.0 : silence {} sur low/medium et sur niveaux inchangés pour 0 bruit de contexte.
+const ACTIONABLE_HINTS = {
+  scout: 'EcoGravity [SCOUT] : exploration multi-fichiers — délègue à `eco-scout` (Haiku) pour préserver le contexte principal.',
   high: 'EcoGravity [HIGH] : tâche complexe — pense à `/effort high` si ce n’est pas déjà actif.',
   xhigh: 'EcoGravity [XHIGH] : tâche critique multi-domaine — recommande `/effort max` (ou mode plan) avant d’éditer.',
 };
@@ -15,13 +24,30 @@ function main() {
     writeJson({});
     return;
   }
+
   const { level } = classifyPromptLevel(prompt);
-  const hint = HINTS[level];
+  bumpStats('claude', `route_${level}`, 1);
+
+  const hint = ACTIONABLE_HINTS[level];
   if (!hint) {
     writeJson({});
     return;
   }
-  bumpStats('claude', `route_${level}`, 1);
+
+  const sid = input.session_id || input.sessionId || '';
+  if (sid) {
+    const stateFile = join(ensureSubdir('claude', 'router-state'), `${safeId(sid)}.json`);
+    const prev = readJsonFile(stateFile, {});
+    // Ne réinjecte pas le même indice high/xhigh deux tours de suite (scout reste utile à chaque recherche)
+    if (level !== 'scout' && prev.lastInjectedLevel === level) {
+      writeJson({});
+      return;
+    }
+    try {
+      writeJsonAtomic(stateFile, { lastInjectedLevel: level, updatedAt: Date.now() });
+    } catch { }
+  }
+
   writeJson({
     hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',

@@ -68,7 +68,7 @@ function readAddonsCfg() {
     outputMode: ["off", "concis", "caveman"].includes(d?.outputMode) ? d.outputMode : "off",
     readGuard: {
       enabled: Boolean(d?.readGuard?.enabled),
-      maxLines: Number.isInteger(d?.readGuard?.maxLines) ? d.readGuard.maxLines : 140
+      maxLines: Number.isInteger(d?.readGuard?.maxLines) ? d.readGuard.maxLines : 180
     },
     shellGuard: { enabled: Boolean(d?.shellGuard?.enabled) },
     flashAgents: { enabled: Boolean(d?.flashAgents?.enabled) },

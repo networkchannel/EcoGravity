@@ -207,10 +207,14 @@ function getReadGuardStats() {
   const s = read(guardStatsFile, null);
   const blocked = Number(s?.blocked) || 0;
   const capped = Number(s?.capped) || 0;
+  const deduped = Number(s?.deduped) || 0;
+  const distilled = Number(s?.distilled) || 0;
   const savedBytes = Math.max(0, Number(s?.savedBytes) || 0);
   return {
     blocked,
     capped,
+    deduped,
+    distilled,
     savedBytes,
     savedTokens: Math.round(savedBytes / 4),
     updatedAt: Number(s?.updatedAt) || 0

@@ -56,7 +56,12 @@ if(pluginOk!=='1'){
   }
 }
 if(noSl!=='1'){
-  s.statusLine={type:'command',command:'node \"'+path.join(ecoDir,'scripts','eco-statusline.mjs')+'\"'};
+  s.statusLine={type:'command',command:'node \"'+path.join(ecoDir,'scripts','eco-statusline.mjs')+'\"',refreshInterval:5};
+}
+const recEnv={ENABLE_TOOL_SEARCH:'auto:5',BASH_MAX_OUTPUT_LENGTH:'20000',MAX_MCP_OUTPUT_TOKENS:'15000',CLAUDE_CODE_SUBAGENT_MODEL:'haiku',CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:'78'};
+s.env=s.env||{};
+for(const [k,v] of Object.entries(recEnv)){
+  if(s.env[k]===undefined) s.env[k]=v;
 }
 fs.writeFileSync(settingsPath,JSON.stringify(s,null,2)+'\n');
 " "$SETTINGS" "$ADAPTER_DIR" "$ECO_DIR" "$PLUGIN_OK" "$NO_STATUSLINE"

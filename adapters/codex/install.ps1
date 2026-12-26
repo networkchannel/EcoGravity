@@ -46,13 +46,16 @@ function Update-CodexConfig($removeOnly) {
     }
     $hasHooks = $false
     $hasMem = $false
+    $hasSnap = $false
     for ($i = $featIdx + 1; $i -lt $endIdx; $i++) {
       if ($lines[$i] -match '^\s*hooks\s*=') { $lines[$i] = 'hooks = true'; $hasHooks = $true }
       if ($lines[$i] -match '^\s*memories\s*=') { $lines[$i] = 'memories = true'; $hasMem = $true }
+      if ($lines[$i] -match '^\s*shell_snapshot\s*=') { $lines[$i] = 'shell_snapshot = true'; $hasSnap = $true }
     }
     $insertAt = $featIdx + 1
     if (-not $hasHooks) { $lines.Insert($insertAt, 'hooks = true'); $insertAt++ }
-    if (-not $hasMem) { $lines.Insert($insertAt, 'memories = true') }
+    if (-not $hasMem) { $lines.Insert($insertAt, 'memories = true'); $insertAt++ }
+    if (-not $hasSnap) { $lines.Insert($insertAt, 'shell_snapshot = true') }
   } else {
     $needFeaturesBlock = $true
   }
@@ -66,6 +69,7 @@ function Update-CodexConfig($removeOnly) {
       '[features]',
       'hooks = true',
       'memories = true',
+      'shell_snapshot = true',
       ''
     )
   }
@@ -73,18 +77,30 @@ function Update-CodexConfig($removeOnly) {
     '[profiles.eco-low]',
     'model_reasoning_effort = "low"',
     'plan_mode_reasoning_effort = "low"',
+    'model_verbosity = "low"',
+    'model_reasoning_summary = "concise"',
+    'tool_output_token_limit = 8000',
     '',
     '[profiles.eco-medium]',
     'model_reasoning_effort = "medium"',
     'plan_mode_reasoning_effort = "medium"',
+    'model_verbosity = "low"',
+    'model_reasoning_summary = "concise"',
+    'tool_output_token_limit = 8000',
     '',
     '[profiles.eco-high]',
     'model_reasoning_effort = "high"',
     'plan_mode_reasoning_effort = "medium"',
+    'model_verbosity = "medium"',
+    'model_reasoning_summary = "concise"',
+    'tool_output_token_limit = 12000',
     '',
     '[profiles.eco-xhigh]',
     'model_reasoning_effort = "xhigh"',
     'plan_mode_reasoning_effort = "high"',
+    'model_verbosity = "medium"',
+    'model_reasoning_summary = "concise"',
+    'tool_output_token_limit = 12000',
     $markerEnd
   )
 

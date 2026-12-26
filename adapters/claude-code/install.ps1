@@ -118,10 +118,28 @@ if (-not $NoStatusLine) {
   $slObj = [PSCustomObject]@{
     type = 'command'
     command = "node `"$statusScript`""
+    refreshInterval = 5
   }
   if ($s.PSObject.Properties['statusLine']) { $s.statusLine = $slObj }
   else { $s | Add-Member -NotePropertyName 'statusLine' -NotePropertyValue $slObj }
 }
 
+# Variables d'environnement natives optimales (non destructif : préserve toute valeur déjà définie)
+$recommendedEnv = [ordered]@{
+  ENABLE_TOOL_SEARCH = 'auto:5'
+  BASH_MAX_OUTPUT_LENGTH = '20000'
+  MAX_MCP_OUTPUT_TOKENS = '15000'
+  CLAUDE_CODE_SUBAGENT_MODEL = 'haiku'
+  CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = '78'
+}
+if (-not $s.PSObject.Properties['env'] -or $null -eq $s.env) {
+  $s | Add-Member -NotePropertyName 'env' -NotePropertyValue ([PSCustomObject]@{}) -Force
+}
+foreach ($key in $recommendedEnv.Keys) {
+  if (-not $s.env.PSObject.Properties[$key]) {
+    $s.env | Add-Member -NotePropertyName $key -NotePropertyValue $recommendedEnv[$key]
+  }
+}
+
 Save-Settings $s
-Write-Host "EcoGravity Claude Code prêt ($settingsPath)." -ForegroundColor Green
+Write-Host "EcoGravity v3.0.0 Claude Code prêt ($settingsPath)." -ForegroundColor Green

@@ -1,8 +1,21 @@
-import { bumpStats, detectProjectStack, getGitBrief, readStdinJson, writeHandoff, writeJson } from './eco-lib.mjs';
+import {
+  bumpStats,
+  clearReadOnce,
+  detectProjectStack,
+  getGitBrief,
+  readStdinJson,
+  writeHandoff,
+  writeJson,
+} from './eco-lib.mjs';
 
 function main() {
   const input = readStdinJson();
   const cwd = input.cwd || process.cwd();
+  const sessionId = input.session_id || input.sessionId || '';
+
+  // Purge immédiate du cache Read-Once : après compaction, l'IA doit pouvoir relire les fichiers nécessaires
+  if (sessionId) clearReadOnce('claude', sessionId);
+
   const stack = detectProjectStack(cwd);
   const git = getGitBrief(cwd);
   const now = new Date().toISOString().slice(0, 16).replace('T', ' ');

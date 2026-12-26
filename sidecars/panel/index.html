@@ -2598,8 +2598,11 @@ function renderTechDetails(x) {
   if (x.max) add('Mesure exacte', `${fmt(x.used)} / ${fmt(x.max)} jetons`);
   if (x.rtk && x.rtk.available) add('Commandes RTK', `${fmt(x.rtk.commands)} compressées (${x.rtk.pct} %)`);
   const rg = x.readGuardStats;
-  if (rg && (rg.blocked + rg.capped) > 0) {
-    add('Eco Read Guard', `${fmt(rg.blocked)} bloquées · ${fmt(rg.capped)} bornées (~${fmtShort(rg.savedTokens)} jetons)`);
+  if (rg && (rg.blocked + rg.capped + (rg.deduped || 0) + (rg.distilled || 0)) > 0) {
+    const parts = [`${fmt(rg.blocked)} bloquées`, `${fmt(rg.capped)} bornées`];
+    if (rg.deduped) parts.push(`${fmt(rg.deduped)} doublons évités`);
+    if (rg.distilled) parts.push(`${fmt(rg.distilled)} logs distillés`);
+    add('Eco Read & Log Guard', `${parts.join(' · ')} (~${fmtShort(rg.savedTokens)} jetons)`);
   }
   const pm = x.persistentMode || { enabled: false, stallSeconds: 180 };
   const ps = x.persistentStats || { tasksUnstuck: 0, loopsBroken: 0, autoContinues: 0 };
@@ -2671,7 +2674,7 @@ function renderHome(x) {
   }
   el('ctx-note').textContent = ctxNote;
 
-  const rg = x.readGuardStats || { blocked: 0, capped: 0, savedTokens: 0 };
+  const rg = x.readGuardStats || { blocked: 0, capped: 0, deduped: 0, distilled: 0, savedTokens: 0 };
   const combinedSaved = (totals.savedTokens || 0) + (rtk.available ? (rtk.saved || 0) : 0) + (rg.savedTokens || 0);
   el('saved-total').textContent = combinedSaved > 0 ? `${fmtShort(combinedSaved)} jetons` : '0 jeton';
   const savedParts = [];
@@ -2681,9 +2684,9 @@ function renderHome(x) {
   if (rtk.available && rtk.commands > 0) {
     savedParts.push(`${fmt(rtk.commands)} commandes allégées`);
   }
-  const rgTotal = (rg.blocked || 0) + (rg.capped || 0);
+  const rgTotal = (rg.blocked || 0) + (rg.capped || 0) + (rg.deduped || 0) + (rg.distilled || 0);
   if (rgTotal > 0) {
-    savedParts.push(`${fmt(rgTotal)} lecture${rgTotal > 1 ? 's' : ''} filtrée${rgTotal > 1 ? 's' : ''}`);
+    savedParts.push(`${fmt(rgTotal)} lecture${rgTotal > 1 ? 's' : ''}/log${rgTotal > 1 ? 's' : ''} optimisé${rgTotal > 1 ? 's' : ''}`);
   }
   el('saved-note').textContent = savedParts.length
     ? savedParts.join(' · ')

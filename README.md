@@ -21,16 +21,16 @@ EcoGravity s’adapte nativement à **Claude Code (`2.1.x`)** et **OpenAI Codex 
 
 | Fonction | Antigravity | Claude Code | OpenAI Codex |
 | :--- | :--- | :--- | :--- |
-| Auto-compact / seuil | `AutoCompact.exe` + `compact-guard` | **Retiré** (natif `/compact` + auto-compact) | **Retiré** (natif serveur + `/compact`) |
-| Mémoire utilisateur | `eco-user-memory.mjs` + Memory MCP | **Retiré** (natif `MEMORY.md` + `CLAUDE.md`) | **Retiré** (natif `[features] memories = true` + `AGENTS.md`) |
-| Identité / routage Cosmic | `eco-cosmic-router.mjs` (Gemini) | `eco-router.mjs` 0-token → `/effort` + sous-agents | `eco-router.mjs` 0-token → profils `eco-low|medium|high|xhigh` |
-| Guard lecture | `eco-read-guard.mjs` (`read_file`) | `eco-read-guard.mjs` (`Read`, `updatedInput` 140 l.) | Absorbé dans `eco-shell-guard.mjs` (`Bash` exit `2`) |
-| Guard shell + RTK | `eco-shell-guard.mjs` | `eco-shell-guard.mjs` (`updatedInput` → `rtk`) | `eco-shell-guard.mjs` (exit `2` + stderr, jamais `additionalContext`) |
-| Anti-boucle | `eco-persistent-guard.mjs` | `eco-loop-guard.mjs` (3× warn, 4× deny) | `eco-loop-guard.mjs` (`PostToolUse` + mémoire fail→fix) |
-| Auto-Verify syntaxe | `eco-auto-verify.mjs` (`edit_file|write_file`) | `eco-auto-verify.mjs` (`Edit|Write|MultiEdit`) | `eco-auto-verify.mjs` (`Stop` sur `git status`, guard `stop_hook_active`) |
-| Smart Context & fail→fix | `eco-smart-context` + `eco-memory` | `SessionStart` + `PostToolUse` (`Bash`) | `SessionStart` + `PostToolUse` (`Bash`) |
-| Contexte frais / handoff | Sidecar `/fresh` + `eco-context-fresh` | `PreCompact` + skill `/eco-fresh` + `statusLine` couleur | `PreCompact` + skill `/eco-fresh` |
-| Sous-agents / skills | `cosmic` | `eco-scout` (Haiku), `eco-worker` (Sonnet), `eco-concis`, `eco-audit` | `eco-fresh`, `eco-concis`, `eco-audit` |
+| Auto-compact / seuil | `AutoCompact.exe` + `compact-guard` | **Retiré** (natif + `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=78`) | **Retiré** (natif serveur + `/compact`) |
+| Mémoire utilisateur | `eco-user-memory.mjs` + Memory MCP | **Retiré** (natif `MEMORY.md` + `CLAUDE.md`) | **Retiré** (natif `memories = true` + `AGENTS.md`) |
+| Read-Once Deduplication | `eco-read-guard.mjs` (mtime, compaction-aware, override 2e essai) | `eco-read-guard.mjs` (idem, invalidé sur Edit & `PreCompact`) | `eco-shell-guard.mjs` (lectures shell répétées, override 2e essai) |
+| Smart Outline & bornage | Passe ≤ 220 l., borne 180 l. + Outline 1-shot | Passe ≤ 220 l., borne 180 l. + Outline inline | Outline dans `stderr` sur lecture brute > 35 Ko |
+| Distillateur de logs | `eco-distill.mjs` + RTK (100 % erreurs préservées) | `eco-distill.mjs` + RTK (fallback runners tests/builds) | `tool_output_token_limit` natif (`8000`/`12000`) + RTK |
+| Prompt Cache & tuning natif | Delta-only `eco-cosmic-router.mjs` | Hook `Stop` Cache TTL live (`statusLine`) + 5 `env` natives (`ENABLE_TOOL_SEARCH=auto:5`…) | `shell_snapshot=true`, `model_verbosity`, `model_reasoning_summary=concise` |
+| Routage adaptatif (delta) | `eco-cosmic-router.mjs` (5 niveaux + Auto) | `eco-router.mjs` (silence sur `low`/`medium`/inchangé) | `eco-router.mjs` (profil tour 1 uniquement, anti-cache-miss) |
+| Anti-boucle & Auto-Verify | `eco-persistent-guard` + `eco-auto-verify` | `eco-loop-guard` + `eco-auto-verify` | `eco-loop-guard` + `eco-auto-verify` (`Stop`) |
+| Recovery post-compaction | `compact-guard` + Sidecar `/fresh` | `PreCompact` + `SessionStart(compact)` + `/eco-fresh` | `PreCompact` + `SessionStart(compact)` + `/eco-fresh` |
+| Audit & Auto-Ignore | Panneau Sidecar + `.antigravityignore` | `eco-audit.mjs` + `/eco-audit` (`--write-ignore`) | `eco-audit.mjs` + `/eco-audit` (`--write-ignore`) |
 
 ### Installation Claude Code & Codex
 
@@ -51,6 +51,17 @@ bash install.sh --target all
 ```
 
 > **Note Codex** : après installation, ouvre une session Codex et exécute `/hooks` pour approuver les nouveaux hooks EcoGravity.
+
+## Nouveautés v3.0.0 — Économie de quota maximale sans perte de raisonnement
+
+- **Read-Once File Deduplication (Antigravity, Claude Code, Codex)** : évite les re-lectures redondantes d’un fichier inchangé déjà en contexte (`mtime` + taille + plage), avec **invalidation automatique** dès édition ou compaction, TTL 20 min, et **override instantané au 2e essai** pour ne jamais bloquer le raisonnement.
+- **Smart Outline-on-Clamp (0 jeton)** : seuil relevé (laisse passer jusqu’à 220 lignes / 20 Ko en une passe, borne à 180 l. au-delà) accompagné d’une carte des symboles (`L<num> fonction/classe`) pour sauter directement au bon endroit en un seul appel.
+- **Smart Test & Build Log Distiller (`eco-distill.mjs`)** : supprime ANSI, barres de progression et lignes `PASS` répétitives tout en **préservant 100 % des erreurs, stack traces (±contexte), résumé final et code de sortie exact**, avec archivage complet sur disque.
+- **Protection Prompt Cache & tuning natif** :
+  - **Claude Code** : hook `Stop` `eco-cache-tracker.mjs` + compte à rebours TTL & taux de cache-hit % live dans `statusLine` (`refreshInterval: 5`) + configuration non destructive des 5 variables natives (`ENABLE_TOOL_SEARCH=auto:5`, `BASH_MAX_OUTPUT_LENGTH=20000`, `MAX_MCP_OUTPUT_TOKENS=15000`, `CLAUDE_CODE_SUBAGENT_MODEL=haiku`, `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=78`).
+  - **OpenAI Codex** : `shell_snapshot = true`, `model_verbosity` (`low`/`medium`), `model_reasoning_summary = "concise"`, `tool_output_token_limit` (`8000`/`12000`) et routeur anti-cache-miss (ne propose plus de changer de profil mid-session).
+  - **Antigravity** : routeur Cosmic Optimizer passé en **delta-only** (plus de réinjection répétitive de l’identité/directive quand le niveau ne change pas) + stats `deduped`/`distilled` dans le panneau Sidecar.
+- **Recovery post-compaction & Audit CLI (`/eco-audit`)** : réinjection ciblée après compaction (`SessionStart(compact)`) et commande `eco-audit.mjs` avec génération `--write-ignore`.
 
 ## Nouveautés v2.7.0 — Mémoire simplifiée & Contexte Frais
 

@@ -81,7 +81,7 @@ const ULTRA_RE = /\b(refonte\s+(?:compl[eè]te|majeure|totale|globale)|audit\s+(
 const END_TO_END_RE = /\bend[\s-]?to[\s-]?end\b/i;
 
 // Problèmes techniques profonds → XHIGH (évite "avis critique", "perf de ma pub", "corrige les fautes")
-const XHIGH_RE = /\b(vuln[eé]rabilit[eé]|faille(?:\s+de\s+s[eé]curit[eé]|\s+sql|\s+xss|\s+csrf)?|injection\s+sql|\bxss\b|\bcsrf\b|exploit|chiffrement|cryptograph\w*|race\s+condition|deadlock|interblocage|concurrence|fuite\s+m[eé]moire|memory\s+leak|segfault|cause\s+racine|root\s+cause|architecture|arbitrages?|trade[\s-]?offs?|algorithme|complexit[eé]\s+o\s*\(|preuve(?:\s+math[eé]matique)?|d[eé]montre(?:r)?|profilage|bottleneck|goulot\s+d'[eé]tranglement|stack\s*trace|nullreference|exception\s+non\s+g[eé]r[eé]e|d[eé]boguer\s+en\s+profondeur)\b/i;
+const XHIGH_RE = /\b(vuln[eé]rabilit[eé]|faille(?:\s+de\s+s[eé]curit[eé]|\s+sql|\s+xss|\s+csrf)?|injection\s+sql|\bxss\b|\bcsrf\b|exploit|chiffrement|cryptograph\w*|race\s+condition|deadlock|interblocage|concurrence|fuite\s+m[eé]moire|memory\s+leak|segfault|cause\s+racine|root\s+cause|architecture|arbitrages?|trade[\s-]?offs?|algorithme|complexit[eé]\s+o\s*\(|preuve(?:\s+math[eé]matique)?|d[eé]montre(?:r)?|profilage|bottleneck|goulot\s+d'[eé]tranglement|stack\s*trace|nullreference|exception\s+non\s+g[eé]r[eé]e|d[eé]boguer\s+en\s+profondeur|recherches?\s+intensi\w*|optimis(?:e|er|ation)\b[\s\S]{0,60}\b(?:plug-?in|quota|moteur|perf(?:ormances?)?|plateformes?))\b/i;
 
 // Exigences de rigueur (renforcent HIGH → XHIGH)
 const RIGOR_RE = /\b(cas\s+limites?|edge\s+cases?|r[eé]gression(?:s)?|compar(?:e|er)\s+(?:les\s+)?(?:approches|options|solutions)|double\s+v[eé]rif(?:ication)?|sans\s+(?:rien\s+)?casser|tests?\s+de\s+non[\s-]?r[eé]gression)\b/i;
@@ -91,7 +91,7 @@ const MULTI_LAYER_RE = /\b(backend|back[\s-]?end|api|serveur)\b[\s\S]*\b(fronten
 
 // Tâches dev / debug / intégration → HIGH
 const HIGH_DEBUG_RE = /\b(debug|d[eé]bug|d[eé]boguer|bug|erreur|crash(?:e|er)?|plante|ne\s+(?:marche|fonctionne|compile|build|d[eé]marre)\s+plus|[eé]choue|fix(?:e|er)?|corrige(?:r)?\s+(?:le|la|les|ce|mon|un|une)\s+(?:bug|probl[eè]me|code|erreur|crash|switch|hook|script|fonction|build|ci|test|layout|alignement|style|css))\b/i;
-const HIGH_DEV_RE = /\b(impl[eé]ment(?:e|er)|int[eé]gr(?:e|er)|refactor(?:is(?:e|er))?|endpoint|\bapi\b|migration|tests?\s+(?:unitaires?|d'int[eé]gration|e2e)|pipeline|\bci\b|workflow|release|d[eé]ploi(?:e|er)|deploy|compil(?:e|er)|build|hook|plugin|launcher|sidecar|sch[eé]ma\s+sql|base\s+de\s+donn[eé]es)\b/i;
+const HIGH_DEV_RE = /\b(impl[eé]ment(?:e|er)|int[eé]gr(?:e|er)|refactor(?:is(?:e|er))?|optimis(?:e|er|ation)|endpoint|\bapi\b|migration|tests?\s+(?:unitaires?|d'int[eé]gration|e2e)|pipeline|\bci\b|workflow|release|d[eé]ploi(?:e|er)|deploy|compil(?:e|er)|build|hook|plug-?in|launcher|sidecar|sch[eé]ma\s+sql|base\s+de\s+donn[eé]es)\b/i;
 
 // Action technique générique (ex: avec >= 2 fichiers cités → HIGH)
 const TECH_ACTION_RE = /\b(ajoute(?:r)?|modifi(?:e|er)|cr[eé](?:e|er)|mets?\s+[aà]\s+jour|mettre\s+[aà]\s+jour|change(?:r)?|supprim(?:e|er)|renomm(?:e|er)|nettoi(?:e|er)|nettoyer|recalibr(?:e|er)|adapt(?:e|er)|r[eé][eé]cri(?:s|re)|r[eé]g[eé]n[eè]r(?:e|er)|synchronis(?:e|er)|branch(?:e|er)|c[aâ]bl(?:e|er)|corrig(?:e|er)|met(?:tre|s))\b/i;
@@ -320,6 +320,11 @@ function main() {
     };
     counts[profile.id] = (counts[profile.id] || 0) + 1;
 
+    const convId = String(e.conversationId || "global");
+    const sameConv = prev.lastConvId === convId;
+    const sameLevel = sameConv && prev.resolvedLevel === profile.id;
+    const identityAlreadySent = prev.identitySentConvId === convId;
+
     const nextState = {
       enabled: true,
       requestedMode: cfg.mode,
@@ -330,12 +335,34 @@ function main() {
       turnsRouted: (Number(prev.turnsRouted) || 0) + 1,
       counts,
       lastHash: dedupHash,
+      lastConvId: convId,
+      identitySentConvId: cfg.customIdentity ? convId : (prev.identitySentConvId || ""),
       updatedAt: Date.now()
     };
     try { writeAtomic(STATE_FILE, nextState); } catch { }
 
+    // Delta-only v3.0.0 : évite de réinjecter l'identité et la directive complète si le niveau est inchangé
+    if (sameLevel && identityAlreadySent) {
+      if (!cfg.showBadge) emptyOut();
+      const badgeLabel = cfg.mode === "auto"
+        ? `Auto → **${profile.label}**`
+        : `**${profile.label}**`;
+      process.stdout.write(JSON.stringify({
+        injectSteps: [{
+          systemMessage: {
+            systemMessage: `Cosmic: ${profile.label}`,
+            metadata: {
+              user_markdown: `✦ **Cosmic Optimizer** · ${badgeLabel} *(${profile.badgeShort})*`
+            }
+          }
+        }],
+        terminationBehavior: ""
+      }));
+      return;
+    }
+
     const sysLines = [
-      buildIdentityText(cfg.customIdentity),
+      identityAlreadySent ? "" : buildIdentityText(cfg.customIdentity),
       profile.directive,
       `Routage : ${cfg.mode === "auto" ? `Auto → ${profile.label} (${reason})` : profile.label} · Plan: ${profile.planner} · Exéc: ${profile.executor}.`
     ].filter(Boolean);

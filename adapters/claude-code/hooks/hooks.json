@@ -99,6 +99,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/eco-cache-tracker.mjs\"",
+            "timeout": 4
+          }
+        ]
+      }
     ]
   }
 }

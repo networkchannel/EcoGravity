@@ -1,7 +1,7 @@
 {
   "name": "ecogravity",
-  "version": "2.8.0",
-  "description": "Suite modulaire d'économie de quota et garde-fous pour OpenAI Codex : guard shell (lockfiles/minifiés/interactif), anti-boucle, mémoire fail->fix, vérification syntaxique Stop, routage effort, brief SessionStart et handoff pré-compaction.",
+  "version": "3.0.0",
+  "description": "Suite modulaire d'économie de quota v3.0.0 pour OpenAI Codex : Read-Once shell, Smart Outline sur gros fichiers, shell_snapshot + verbosity/tool_output_token_limit, anti-boucle fail->fix, auto-verify Stop, routage delta anti-cache-miss et recovery post-compaction.",
   "author": {
     "name": "networkchannel"
   },

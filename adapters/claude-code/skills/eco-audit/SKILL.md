@@ -1,11 +1,14 @@
 ---
 name: eco-audit
-description: Affiche l'état des hooks EcoGravity, des statistiques d'économie, de RTK et de .claudeignore.
+description: Affiche l'état complet EcoGravity v3.0.0 (économies, Read-Once, cache-hit %, RTK, variables env natives et .claudeignore).
 ---
 
-Exécute un diagnostic court via Bash (lecture seule) :
-1. Vérifie `~/.ecogravity/claude/stats.json` (si présent).
-2. Vérifie si `rtk` est installé (`which rtk` / `where.exe rtk`).
-3. Vérifie la présence de `.claudeignore` ou `.ecogravityignore` dans le projet courant.
-4. Liste les plugins Claude Code actifs (`claude plugin list`).
-Présente un résumé en 6–10 puces max avec les actions recommandées.
+Exécute le script d'audit EcoGravity en lecture seule :
+```bash
+node ~/.claude/ecogravity/scripts/eco-audit.mjs
+```
+Si des dossiers lourds ne sont pas ignorés et que l'utilisateur souhaite créer ou compléter `.claudeignore`, propose :
+```bash
+node ~/.claude/ecogravity/scripts/eco-audit.mjs --write-ignore
+```
+Présente ensuite un résumé ultra-concis (6 à 8 puces max) avec les actions recommandées.

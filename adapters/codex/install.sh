@@ -30,21 +30,25 @@ if(fi>=0){
   needFeat=false;
   let ei=lines.length;
   for(let i=fi+1;i<lines.length;i++){ if(/^\s*\[/.test(lines[i])){ ei=i; break; } }
-  let hh=false, hm=false;
+  let hh=false, hm=false, hs=false;
   for(let i=fi+1;i<ei;i++){
     if(/^\s*hooks\s*=/.test(lines[i])){ lines[i]='hooks = true'; hh=true; }
     if(/^\s*memories\s*=/.test(lines[i])){ lines[i]='memories = true'; hm=true; }
+    if(/^\s*shell_snapshot\s*=/.test(lines[i])){ lines[i]='shell_snapshot = true'; hs=true; }
   }
   let at=fi+1;
   if(!hh){ lines.splice(at,0,'hooks = true'); at++; }
-  if(!hm){ lines.splice(at,0,'memories = true'); }
+  if(!hm){ lines.splice(at,0,'memories = true'); at++; }
+  if(!hs){ lines.splice(at,0,'shell_snapshot = true'); }
 }
 const block=[start];
-if(needFeat) block.push('[features]','hooks = true','memories = true','');
-block.push('[profiles.eco-low]','model_reasoning_effort = \"low\"','plan_mode_reasoning_effort = \"low\"','',
-  '[profiles.eco-medium]','model_reasoning_effort = \"medium\"','plan_mode_reasoning_effort = \"medium\"','',
-  '[profiles.eco-high]','model_reasoning_effort = \"high\"','plan_mode_reasoning_effort = \"medium\"','',
-  '[profiles.eco-xhigh]','model_reasoning_effort = \"xhigh\"','plan_mode_reasoning_effort = \"high\"',end);
+if(needFeat) block.push('[features]','hooks = true','memories = true','shell_snapshot = true','');
+block.push(
+  '[profiles.eco-low]','model_reasoning_effort = \"low\"','plan_mode_reasoning_effort = \"low\"','model_verbosity = \"low\"','model_reasoning_summary = \"concise\"','tool_output_token_limit = 8000','',
+  '[profiles.eco-medium]','model_reasoning_effort = \"medium\"','plan_mode_reasoning_effort = \"medium\"','model_verbosity = \"low\"','model_reasoning_summary = \"concise\"','tool_output_token_limit = 8000','',
+  '[profiles.eco-high]','model_reasoning_effort = \"high\"','plan_mode_reasoning_effort = \"medium\"','model_verbosity = \"medium\"','model_reasoning_summary = \"concise\"','tool_output_token_limit = 12000','',
+  '[profiles.eco-xhigh]','model_reasoning_effort = \"xhigh\"','plan_mode_reasoning_effort = \"high\"','model_verbosity = \"medium\"','model_reasoning_summary = \"concise\"','tool_output_token_limit = 12000',
+  end);
 const body=lines.join('\n').trimEnd();
 fs.writeFileSync(p,(body?body+'\n\n':'')+block.join('\n')+'\n');
 " "$CONFIG" "$remove_only"

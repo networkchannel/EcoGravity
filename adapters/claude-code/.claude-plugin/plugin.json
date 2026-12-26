@@ -1,7 +1,7 @@
 {
   "name": "ecogravity",
-  "version": "2.8.0",
-  "description": "Suite modulaire d'économie de quota pour Claude Code : garde-fous Read/Bash (RTK), anti-boucle, auto-vérification syntaxique, mémoire fail->fix, routage effort, brief de session et handoff pré-compaction.",
+  "version": "3.0.0",
+  "description": "Suite modulaire d'économie de quota v3.0.0 pour Claude Code : Read-Once deduplication, Smart Outline, distillateur de logs, suivi Prompt Cache TTL, RTK, anti-boucle, auto-verify, mémoire fail->fix, routage delta-only et recovery post-compaction.",
   "author": {
     "name": "networkchannel"
   },

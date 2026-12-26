@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, unlinkSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
-import { join, extname, basename } from "node:path";
+import { join, extname, basename, resolve } from "node:path";
 
 const ID_RE = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const MAX_FILE_BYTES = 512 * 1024;
@@ -105,13 +105,37 @@ function checkFileSyntax(filePath) {
   return null;
 }
 
+function invalidateReadCache(convId, filePath) {
+  try {
+    if (!convId || !filePath) return;
+    const cachePath = join(GUARD_DIR, `read-cache-${convId}.json`);
+    if (!existsSync(cachePath)) return;
+    const data = readJson(cachePath, null);
+    if (!data?.entries || typeof data.entries !== "object") return;
+    const key = resolve(filePath).toLowerCase();
+    if (key in data.entries) {
+      delete data.entries[key];
+      if (data.lastDeny?.key === key) data.lastDeny = null;
+      writeAtomic(cachePath, data);
+    }
+  } catch { }
+}
+
 try {
-  if (!isEnabled()) out({});
   const raw = readFileSync(0, "utf8");
   if (!raw || !raw.trim()) out({});
   const e = JSON.parse(raw);
   const id = typeof e.conversationId === "string" && ID_RE.test(e.conversationId) ? e.conversationId : "";
   if (!id) out({});
+
+  // Toujours invalider le cache Read-Once dès qu'un fichier est édité/écrit
+  if (e.hookEventName === "PostToolUse" && !e.error) {
+    const args0 = e?.toolCall?.args || e?.tool_input || e?.toolInput || e?.args || {};
+    const fp0 = args0.Path || args0.path || "";
+    if (typeof fp0 === "string" && fp0) invalidateReadCache(id, fp0);
+  }
+
+  if (!isEnabled()) out({});
   const verifyPath = join(GUARD_DIR, `verify-${id}.json`);
 
   if (e.hookEventName === "PreInvocation") {

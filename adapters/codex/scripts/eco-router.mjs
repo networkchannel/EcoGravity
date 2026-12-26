@@ -1,12 +1,23 @@
-import { bumpStats, classifyPromptLevel, readStdinJson, writeJson } from './eco-lib.mjs';
+import { join } from 'node:path';
+import {
+  bumpStats,
+  classifyPromptLevel,
+  ensureSubdir,
+  readJsonFile,
+  readStdinJson,
+  safeId,
+  writeJson,
+  writeJsonAtomic,
+} from './eco-lib.mjs';
 
-const HINTS = {
-  low: 'EcoGravity [LOW] : réponse directe et concise, sans sur-analyse ni délégation inutile. (Profil disponible : `codex -p eco-low`)',
-  scout: 'EcoGravity [SCOUT] : exploration multi-fichiers — privilégie rg/glob bornés ou un sous-agent dédié pour préserver le contexte.',
-  medium: 'EcoGravity [MEDIUM] : groupe tes recherches/éditions et vérifie uniquement le périmètre touché.',
-  high: 'EcoGravity [HIGH] : tâche complexe — pense au profil `codex -p eco-high` si ce n’est pas déjà actif.',
-  xhigh: 'EcoGravity [XHIGH] : tâche critique multi-domaine — recommande le profil `codex -p eco-xhigh` avant d’éditer.',
+// Delta-only + anti-cache-miss v3.0.0 :
+// - Ne conseille JAMAIS de changer de profil Codex en milieu de session (casserait le prompt cache).
+// - Silence {} sur low/medium ; n'injecte que scout (exploration) ou profil au tour 1 (high/xhigh).
+const TURN1_HINTS = {
+  high: 'EcoGravity [HIGH] : tâche complexe — profil dédié disponible pour une nouvelle session : `codex -p eco-high`.',
+  xhigh: 'EcoGravity [XHIGH] : tâche critique multi-domaine — profil dédié disponible : `codex -p eco-xhigh`.',
 };
+const SCOUT_HINT = 'EcoGravity [SCOUT] : exploration multi-fichiers — privilégie rg/glob bornés pour préserver le contexte.';
 
 function main() {
   const input = readStdinJson();
@@ -15,13 +26,34 @@ function main() {
     writeJson({});
     return;
   }
+
   const { level } = classifyPromptLevel(prompt);
-  const hint = HINTS[level];
+  bumpStats('codex', `route_${level}`, 1);
+
+  const sid = input.session_id || input.sessionId || '';
+  let turnIndex = 0;
+  let stateFile = '';
+  if (sid) {
+    stateFile = join(ensureSubdir('codex', 'router-state'), `${safeId(sid)}.json`);
+    const prev = readJsonFile(stateFile, { turns: 0 });
+    turnIndex = Number(prev.turns) || 0;
+    try {
+      writeJsonAtomic(stateFile, { turns: turnIndex + 1, lastLevel: level, updatedAt: Date.now() });
+    } catch { }
+  }
+
+  let hint = '';
+  if (level === 'scout') {
+    hint = SCOUT_HINT;
+  } else if (turnIndex === 0 && TURN1_HINTS[level]) {
+    hint = TURN1_HINTS[level];
+  }
+
   if (!hint) {
     writeJson({});
     return;
   }
-  bumpStats('codex', `route_${level}`, 1);
+
   writeJson({
     hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',

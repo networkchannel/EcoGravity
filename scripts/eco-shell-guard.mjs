@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// EcoGravity — eco-shell-guard.mjs
+// EcoGravity v3.0.0 — eco-shell-guard.mjs
 // Hook PreToolUse pour run_command (100 % Node.js, fail-open).
-// Préfixe les commandes CLI verbeuses sûres par RTK et calme robocopy.
+// - Préfixe les commandes CLI verbeuses sûres par RTK et calme robocopy.
+// - Utilise eco-distill.mjs (distillateur intelligent préservant 100 % des erreurs + stack traces)
+//   sur les runners de tests/builds/linters non gérés par RTK et sorties PowerShell verbeuses.
 
 import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -10,12 +12,18 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ECO_CAP_PS1 = resolve(HERE, "eco-cap.ps1");
+const ECO_DISTILL_MJS = resolve(HERE, "eco-distill.mjs");
 
 const SAFE_COMMANDS = new Set([
   "git", "cargo", "rg", "gh", "glab", "npm", "pnpm", "yarn", "npx",
   "pytest", "pip", "pip3", "docker", "kubectl", "go", "tsc",
   "eslint", "vitest", "jest", "ctest", "ruff", "mypy",
   "dotnet", "mvn", "gradle", "psql", "prisma"
+]);
+
+const DISTILL_COMMANDS = new Set([
+  "pytest", "jest", "vitest", "tsc", "eslint", "ruff", "mypy",
+  "dotnet", "cargo", "mvn", "gradle", "ctest", "npm", "pnpm", "yarn", "npx", "go"
 ]);
 
 const VERBOSE_PS_COMMANDS = new Set([
@@ -106,6 +114,23 @@ function rewriteSegment(seg, rtkInfo) {
   return `${prefix} ${trimmed}`;
 }
 
+function shouldWrapWithDistill(cmd) {
+  if (!existsSync(ECO_DISTILL_MJS)) return false;
+  const trimmed = cmd.trim();
+  if (!trimmed || /[;|<>=`]|\$\(|eco-distill\.mjs|eco-cap\.ps1/i.test(trimmed)) return false;
+  const parts = trimmed.split(/\s+/);
+  const first = parts[0].toLowerCase().replace(/\.exe$/, "");
+  if (DISTILL_COMMANDS.has(first)) return true;
+  if (VERBOSE_PS_COMMANDS.has(first)) {
+    if (first === "git") {
+      const sub = (parts[1] || "").toLowerCase();
+      return GIT_READ_SUB.has(sub);
+    }
+    return true;
+  }
+  return false;
+}
+
 function shouldWrapWithEcoCap(cmd) {
   if (!existsSync(ECO_CAP_PS1)) return false;
   const trimmed = cmd.trim();
@@ -143,9 +168,15 @@ try {
   }
   if (changed) allow(segments.join(""));
 
-  if (!hasQuotaOptimizerShellHook() && shouldWrapWithEcoCap(cmd)) {
-    const escapedCap = ECO_CAP_PS1.replace(/'/g, "''");
-    allow(`(${cmd.trim()}) 2>&1 | & '${escapedCap}'`);
+  if (!hasQuotaOptimizerShellHook()) {
+    if (shouldWrapWithDistill(cmd)) {
+      const escapedDistill = ECO_DISTILL_MJS.replace(/'/g, "''");
+      allow(`& { ${cmd.trim()} } 2>&1 | Out-String -Stream -Width 240 | node '${escapedDistill}' --stdin`);
+    }
+    if (shouldWrapWithEcoCap(cmd)) {
+      const escapedCap = ECO_CAP_PS1.replace(/'/g, "''");
+      allow(`(${cmd.trim()}) 2>&1 | & '${escapedCap}'`);
+    }
   }
   allow();
 } catch {

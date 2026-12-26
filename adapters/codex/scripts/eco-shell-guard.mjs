@@ -1,6 +1,13 @@
-import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { bumpStats, findRtkBin, isIgnoredPath, readStdinJson } from './eco-lib.mjs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { basename, extname, resolve } from 'node:path';
+import {
+  bumpStats,
+  checkAndRecordReadOnce,
+  extractOutline,
+  findRtkBin,
+  isIgnoredPath,
+  readStdinJson,
+} from './eco-lib.mjs';
 
 const MAX_RAW_READ_BYTES = 35 * 1024;
 
@@ -11,8 +18,9 @@ const INTERACTIVE_BLOCKERS = [
   { re: /(^|[;&|]\s*)(python3?|node)\s*$/i, label: 'REPL interactif' },
 ];
 
-function block(message) {
-  bumpStats('codex', 'shellBlocked', 1);
+function block(message, statKey = 'shellBlocked', savedBytes = 0) {
+  bumpStats('codex', statKey, 1);
+  if (savedBytes > 0) bumpStats('codex', 'savedBytes', savedBytes);
   // IMPORTANT: Codex rejects `hookSpecificOutput.additionalContext` on PreToolUse.
   // Blocking via stderr + exit code 2 is the documented Codex contract.
   process.stderr.write(`EcoGravity : ${message}\n`);
@@ -30,13 +38,15 @@ function main() {
     }
   }
 
-  // Block raw unbounded shell dumps of ignored/binary/lock/minified or >35 KB files
+  const cwd = input.cwd || process.cwd();
+  const sessionId = input.session_id || input.sessionId || '';
+
+  // Detect direct single-file read commands (cat/type/Get-Content/gc/head/sed -n)
   const dumpMatch = cmd.match(/^\s*(?:cat|type|Get-Content|gc)\s+(?:-[^\s]+\s+)*["']?([^\s"'|;&]+)["']?\s*$/i);
   if (dumpMatch) {
     const target = dumpMatch[1];
     const hasBound = /\b(head|tail|sed|Select-Object|-TotalCount|-First|-Last)\b/i.test(cmd);
     if (!hasBound) {
-      const cwd = input.cwd || process.cwd();
       const ignored = isIgnoredPath(target, cwd, ['.codexignore', '.ecogravityignore']);
       if (ignored) {
         const rtkNote = findRtkBin() ? ' (ou utilise `rtk`)' : '';
@@ -50,9 +60,34 @@ function main() {
           if (st.isFile() && st.size > MAX_RAW_READ_BYTES) {
             const kb = Math.round(st.size / 1024);
             const tip = process.platform === 'win32'
-              ? `Get-Content -TotalCount 140 "${target}"`
-              : `sed -n '1,140p' "${target}"`;
-            block(`fichier volumineux (${kb} Ko) lu sans borne. Utilise rg ou : ${tip}`);
+              ? `Get-Content -TotalCount 180 "${target}"`
+              : `sed -n '1,180p' "${target}"`;
+            let outlineNote = '';
+            if (st.size <= 512 * 1024) {
+              try {
+                const outline = extractOutline(readFileSync(abs, 'utf8'), extname(abs), 20);
+                if (outline.symbols.length > 0) {
+                  outlineNote = `\nSmart Outline (${outline.totalLines} l.) : ${outline.symbols.join(' | ')}`;
+                }
+              } catch { }
+            }
+            block(
+              `fichier volumineux (${kb} Ko) lu sans borne. Utilise rg ou : ${tip}${outlineNote}`,
+              'shellBlocked',
+              Math.min(st.size, 64 * 1024)
+            );
+          }
+
+          // Read-Once deduplication sur lectures répétées inchangées (override auto au 2e essai)
+          if (st.isFile() && sessionId) {
+            const dedup = checkAndRecordReadOnce('codex', sessionId, abs, Math.trunc(st.mtimeMs), st.size, 'raw');
+            if (dedup.duplicate) {
+              block(
+                `Read-Once : « ${basename(abs)} » est déjà en contexte et inchangé. Réutilise le contenu déjà lu (ou relance immédiatement la commande pour forcer la relecture).`,
+                'readDedup',
+                Math.min(st.size, 48 * 1024)
+              );
+            }
           }
         } catch {
           // ignore stat errors

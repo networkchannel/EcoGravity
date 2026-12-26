@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { bumpStats, readStdinJson, verifyFileSyntax, writeJson } from './eco-lib.mjs';
+import { bumpStats, invalidateReadOnce, readStdinJson, verifyFileSyntax, writeJson } from './eco-lib.mjs';
 
 function main() {
   const input = readStdinJson();
@@ -11,6 +11,9 @@ function main() {
   }
 
   const abs = resolve(input.cwd || process.cwd(), filePath);
+  const sessionId = input.session_id || input.sessionId || '';
+  invalidateReadOnce('claude', sessionId, abs);
+
   const err = verifyFileSyntax(abs);
   if (err) {
     bumpStats('claude', 'syntaxCaught', 1);

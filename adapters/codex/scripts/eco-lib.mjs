@@ -6,6 +6,7 @@ import {
   readFileSync,
   readdirSync,
   statSync,
+  unlinkSync,
   writeFileSync,
   renameSync,
 } from 'node:fs';
@@ -71,6 +72,128 @@ export function bumpStats(platform, key, delta = 1) {
   } catch {
     // Non-blocking
   }
+}
+
+export function getStats(platform = 'codex') {
+  return readJsonFile(join(dataDir(platform), 'stats.json'), {});
+}
+
+// --- Smart Outline (0-token symbol index) ---
+export function extractOutline(content, ext, maxSymbols = 22) {
+  const lines = String(content || '').split(/\r?\n/);
+  const symbols = [];
+  const patterns = [];
+  const e = String(ext || '').toLowerCase();
+
+  if (['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx'].includes(e)) {
+    patterns.push(
+      /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/,
+      /^\s*(?:export\s+)?(?:abstract\s+)?(?:class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/,
+      /^\s*(?:export\s+)?(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/
+    );
+  } else if (e === '.py') {
+    patterns.push(/^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/, /^\s*class\s+([A-Za-z_]\w*)/);
+  } else if (['.cs', '.java', '.kt', '.swift'].includes(e)) {
+    patterns.push(
+      /^\s*(?:public|private|protected|internal|static|sealed|abstract|partial|\s)*(?:class|struct|interface|record|enum)\s+([A-Za-z_]\w*)/,
+      /^\s*(?:public|private|protected|internal|static|async|override|virtual|\s)+[\w<>\[\]?]+\s+([A-Za-z_]\w*)\s*\(/
+    );
+  } else if (e === '.go') {
+    patterns.push(/^\s*func\s+(?:\([^)]+\)\s*)?([A-Za-z_]\w*)\s*\(/, /^\s*type\s+([A-Za-z_]\w*)\s+(?:struct|interface)/);
+  } else if (e === '.rs') {
+    patterns.push(/^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z_]\w*)/, /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|impl)\s+([A-Za-z_]\w*)/);
+  } else if (e === '.ps1') {
+    patterns.push(/^\s*function\s+([A-Za-z_][\w-]*)/i);
+  } else if (e === '.md') {
+    patterns.push(/^\s*(#{1,3}\s+.{2,50})/);
+  } else if (e === '.html' || e === '.htm') {
+    patterns.push(/^\s*function\s+([A-Za-z_$][\w$]*)\s*\(/);
+  }
+
+  if (patterns.length === 0) return { totalLines: lines.length, symbols: [] };
+  const seen = new Set();
+  for (let i = 0; i < lines.length && symbols.length < maxSymbols; i++) {
+    const line = lines[i];
+    if (!line || line.length > 260) continue;
+    for (const re of patterns) {
+      const m = line.match(re);
+      if (m && m[1]) {
+        const name = m[1].trim();
+        const key = `${i + 1}:${name}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          symbols.push(`L${i + 1} ${name}`);
+        }
+        break;
+      }
+    }
+  }
+  return { totalLines: lines.length, symbols };
+}
+
+// --- Read-Once File Deduplication (compaction-aware + 2nd-try override) ---
+const READ_ONCE_TTL_MS = 20 * 60 * 1000;
+const OVERRIDE_WINDOW_MS = 90 * 1000;
+
+function readCacheFile(platform, sessionId) {
+  return join(ensureSubdir(platform, 'read-cache'), `${safeId(sessionId)}.json`);
+}
+
+export function checkAndRecordReadOnce(platform, sessionId, absPath, mtimeMs, size, sig = 'full') {
+  if (!sessionId) return { duplicate: false };
+  const p = readCacheFile(platform, sessionId);
+  const now = Date.now();
+  const data = readJsonFile(p, { entries: {}, lastDeny: null });
+  const entries = data.entries && typeof data.entries === 'object' ? data.entries : {};
+  const key = `${resolve(String(absPath)).toLowerCase()}::${sig}`;
+
+  for (const [k, v] of Object.entries(entries)) {
+    if (!v || now - (Number(v.at) || 0) > READ_ONCE_TTL_MS) delete entries[k];
+  }
+
+  const prev = entries[key];
+  const sameFile = prev && prev.mtimeMs === mtimeMs && prev.size === size;
+  if (sameFile) {
+    const ld = data.lastDeny;
+    if (ld && ld.key === key && now - (Number(ld.at) || 0) <= OVERRIDE_WINDOW_MS) {
+      prev.at = now;
+      try { writeJsonAtomic(p, { entries, lastDeny: null }); } catch { }
+      return { duplicate: false, overridden: true };
+    }
+    try { writeJsonAtomic(p, { entries, lastDeny: { key, at: now } }); } catch { }
+    return { duplicate: true };
+  }
+
+  entries[key] = { mtimeMs, size, at: now };
+  try { writeJsonAtomic(p, { entries, lastDeny: null }); } catch { }
+  return { duplicate: false };
+}
+
+export function clearReadOnce(platform, sessionId) {
+  if (!sessionId) return;
+  try {
+    const p = readCacheFile(platform, sessionId);
+    if (existsSync(p)) unlinkSync(p);
+  } catch { }
+}
+
+export function scanHeavyDirs(cwd) {
+  const base = resolve(String(cwd || process.cwd()));
+  const candidates = [
+    'node_modules', 'dist', 'build', 'out', '.next', '.nuxt', 'target',
+    'vendor', '.venv', 'venv', '__pycache__', 'coverage', '.cache',
+    'bin', 'obj', 'storybook-static', '.gradle', '.terraform',
+  ];
+  const found = [];
+  for (const name of candidates) {
+    const p = join(base, name);
+    if (existsSync(p)) {
+      try {
+        if (statSync(p).isDirectory()) found.push(`${name}/`);
+      } catch { }
+    }
+  }
+  return found;
 }
 
 export function containsSecret(text) {
@@ -395,7 +518,8 @@ export function classifyPromptLevel(prompt) {
     /\b(race condition|deadlock|memory leak|fuite mémoire|corrupt|concurrency)\b/,
     /\b(security|sécurité|vulnérabilité|cve|auth|oauth|jwt|crypt)\b/,
     /\b(migration|refonte|full rewrite|refactor.*(all|tout|entier|global))\b/,
-    /\b(audit complet|deep dive|root cause|analyse approfondie)\b/,
+    /\b(audit complet|deep dive|root cause|analyse approfondie|recherches? intensi\w*)\b/,
+    /\b(optimis(?:e|er|ation)\b.{0,50}\b(?:plug-?in|quota|perf(?:ormances?)?|moteur|plateformes?))\b/,
   ];
   const hardCount = hardSignals.filter((r) => r.test(s)).length;
   if (hardCount >= 2 || /\b(xhigh|reasoning max|ultra)\b/.test(s)) {
